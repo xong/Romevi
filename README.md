@@ -16,7 +16,9 @@ Android-App, mit der kleine Kinder Fotos und Videos auf dem Handy ansehen könne
 
 ## Einmalig einrichten
 
-In den Android-Sicherheitseinstellungen unter „App-Anpinnen“ (Samsung: „Fenster anheften“) die Option **„Vor dem Lösen nach PIN fragen“** einschalten. Grund: Android hat zusätzlich eine eigene Geste zum Lösen, die keine App abschalten kann. Mit dieser Option landet man danach auf dem Sperrbildschirm.
+In den Android-Sicherheitseinstellungen unter „App-Anpinnen“ (Samsung: „Fenster anheften“) die Option **„Vor dem Lösen nach PIN fragen“** einschalten. Grund: Android hat zusätzlich eine eigene Geste zum Lösen (je nach Handy von unten hochwischen und halten oder Zurück und Übersicht gedrückt halten), die eine normale App nicht abschalten kann. Mit dieser Option landet man danach auf dem Sperrbildschirm.
+
+Beim allerersten Start der Kinderansicht zeigt Android zwei eigene Hinweise: die Abfrage zum Anpinnen und eine Erklärung zum Vollbild. Beide bestätigen, bevor das Kind das Handy bekommt. Der Vollbild-Hinweis verdeckt sonst die oberen Ecken.
 
 ## Grenzen
 
