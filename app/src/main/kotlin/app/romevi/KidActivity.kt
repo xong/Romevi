@@ -1,5 +1,6 @@
 package app.romevi
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -91,6 +92,7 @@ class KidActivity : ComponentActivity() {
         lockRequested = true
     }
 
+    @SuppressLint("RestrictedApi") // Fehlalarm von Lint: dispatchKeyEvent ist öffentliche Android-API.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val isVolume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||

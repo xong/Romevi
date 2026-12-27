@@ -34,7 +34,6 @@
             android:name=".KidActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="false"
-            android:resizeableActivity="false"
             android:theme="@style/Theme.Romevi.Kid" />
     </application>
 </manifest>
