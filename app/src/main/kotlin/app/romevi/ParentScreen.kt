@@ -87,6 +87,7 @@ fun ParentScreen(
     if (explainGesture) {
         AlertDialog(
             onDismissRequest = { explainGesture = false },
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
             title = { Text(stringResource(R.string.exit_title)) },
             text = { ExitSteps() },
             confirmButton = {
