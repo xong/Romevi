@@ -63,7 +63,7 @@ jobs:
         run: |
           find app/build/outputs/connected_android_test_additional_output -name '*.png' | sort | while read -r f; do
             echo "IMG $(basename "$f" .png)"
-            convert "$f" -resize 400x -quality 70 jpg:- | base64 -w 4000
+            base64 -w 4000 "$f"
             echo "END"
           done
       - uses: actions/upload-artifact@v7

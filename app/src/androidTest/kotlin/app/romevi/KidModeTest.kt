@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.InputDevice
@@ -47,6 +48,10 @@ class KidModeTest {
 
     @Before
     fun prepare() {
+        // Ein frisch gestarteter Emulator zeigt gern Sperrbildschirm oder „App reagiert nicht“-Dialoge.
+        device.executeShellCommand("settings put global hide_error_dialogs 1")
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
         SettingsStore(context).save(Settings())
         val permissions = if (Build.VERSION.SDK_INT >= 33) {
             listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
@@ -54,6 +59,11 @@ class KidModeTest {
             listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
         permissions.forEach { instrumentation.uiAutomation.grantRuntimePermission(context.packageName, it) }
+        waitUntil("Speicher ist nicht bereit") {
+            Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED &&
+                context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, null, null, null, null)
+                    ?.use { true } == true
+        }
 
         // Neueste zuerst: Bild 1, Video, Bild 2.
         val now = System.currentTimeMillis()
@@ -221,13 +231,21 @@ class KidModeTest {
         return found
     }
 
+    private fun waitUntil(message: String, condition: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + 60_000
+        while (!condition()) {
+            assertTrue(message, SystemClock.uptimeMillis() < end)
+            SystemClock.sleep(500)
+        }
+    }
+
     private fun isPinned() = context.getSystemService(ActivityManager::class.java).lockTaskModeState !=
         ActivityManager.LOCK_TASK_MODE_NONE
 
     private fun screenshot(name: String) {
         // Der Android-Build holt diesen Ordner nach dem Test vom Gerät.
         val dir = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
-        device.takeScreenshot(File(dir, "$name.png"))
+        device.takeScreenshot(File(dir, "$name.png"), 0.4f, 90)
     }
 
     private fun insertPhoto(label: String, color: Int, takenAt: Long) {
