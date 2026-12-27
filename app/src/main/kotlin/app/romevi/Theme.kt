@@ -15,6 +15,7 @@ private val Light = lightColorScheme(
     background = Color(0xFFFBFAF5),
     surface = Color(0xFFFBFAF5),
     surfaceContainerHighest = Color(0xFFEDEBE1),
+    surfaceContainerHigh = Color(0xFFF3F1E8),
     surfaceContainer = Color(0xFFF3F1E8),
 )
 
@@ -26,6 +27,7 @@ private val Dark = darkColorScheme(
     background = Color(0xFF141714),
     surface = Color(0xFF141714),
     surfaceContainerHighest = Color(0xFF2A2F2B),
+    surfaceContainerHigh = Color(0xFF242925),
     surfaceContainer = Color(0xFF1E221F),
 )
 

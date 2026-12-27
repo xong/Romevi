@@ -107,6 +107,7 @@ class KidModeTest {
         device.pressRecentApps()
         device.openNotification()
         SystemClock.sleep(1_500)
+        screenshot("7-ausbruch")
         assertTrue(isPinned())
         assertNotNull(find("page_1"))
 
@@ -119,8 +120,8 @@ class KidModeTest {
 
         // Nur eine Diagonale reicht nicht, und danach muss Wischen wieder gehen.
         hold(falling = true)
-        assertNotNull(find("corner_hint"))
-        screenshot("7-geste")
+        waitFor("corner_hint")
+        screenshot("8-geste")
         SystemClock.sleep(6_000)
         assertNull(find("corner_hint"))
         assertTrue(isPinned())
