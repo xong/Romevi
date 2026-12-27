@@ -55,6 +55,9 @@ jobs:
           profile: pixel_5
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - name: Testfehler anzeigen
+        if: failure()
+        run: find app/build/outputs/androidTest-results -name '*.xml' -exec grep -A 12 '<failure' {} +
       - uses: actions/upload-artifact@v7
         if: always()
         with:
