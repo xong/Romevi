@@ -65,11 +65,13 @@ class KidModeTest {
                     ?.use { true } == true
         }
 
-        // Neueste zuerst: Bild 1, Video, Bild 2.
-        val now = System.currentTimeMillis()
-        insertPhoto("1", Color.rgb(242, 166, 59), now)
-        insertVideo(now - 60_000)
-        insertPhoto("2", Color.rgb(47, 107, 79), now - 120_000)
+        // Die App zeigt Neuestes zuerst: Bild 1, Video, Bild 2. Mit Abstand eingefügt stimmt die
+        // Reihenfolge auch dann, wenn Androids Medienscanner das Aufnahmedatum verwirft.
+        insertPhoto("2", Color.rgb(47, 107, 79))
+        SystemClock.sleep(2_000)
+        insertVideo()
+        SystemClock.sleep(2_000)
+        insertPhoto("1", Color.rgb(242, 166, 59))
         device.setOrientationNatural()
     }
 
@@ -92,8 +94,11 @@ class KidModeTest {
 
         waitFor("page_0")
         assertTrue(isPinned())
-        SystemClock.sleep(3_000) // Hinweis von Android ausblenden lassen
+        // Android erklärt beim allerersten Vollbild, wie man es verlässt.
+        device.wait(Until.findObject(By.text("Got it")), 5_000)?.click()
+        SystemClock.sleep(3_000)
         screenshot("4-foto")
+        assertVolumeLocked()
 
         swipeLeft()
         waitFor("page_1")
@@ -120,13 +125,7 @@ class KidModeTest {
         screenshot("7-ausbruch")
         assertTrue(isPinned())
         assertNotNull(find("page_1"))
-
-        val audio = context.getSystemService(AudioManager::class.java)
-        val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_UP)
-        device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_DOWN)
-        device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_DOWN)
-        assertEquals(volume, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        assertVolumeLocked()
 
         // Nur eine Diagonale reicht nicht, und danach muss Wischen wieder gehen.
         hold(falling = true)
@@ -231,6 +230,15 @@ class KidModeTest {
         return found
     }
 
+    private fun assertVolumeLocked() {
+        val audio = context.getSystemService(AudioManager::class.java)
+        val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        repeat(2) { device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_DOWN) }
+        SystemClock.sleep(500)
+        val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it }
+        assertEquals("Fokus: $focus", volume, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
     private fun waitUntil(message: String, condition: () -> Boolean) {
         val end = SystemClock.uptimeMillis() + 60_000
         while (!condition()) {
@@ -248,7 +256,7 @@ class KidModeTest {
         device.takeScreenshot(File(dir, "$name.png"), 0.4f, 90)
     }
 
-    private fun insertPhoto(label: String, color: Int, takenAt: Long) {
+    private fun insertPhoto(label: String, color: Int) {
         val bitmap = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply {
             drawColor(color)
@@ -258,18 +266,19 @@ class KidModeTest {
                 textAlign = Paint.Align.CENTER
             })
         }
-        insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "foto-$label.jpg", "image/jpeg", takenAt) {
+        insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "foto-$label.jpg", "image/jpeg") {
             bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it)
         }
     }
 
-    private fun insertVideo(takenAt: Long) =
-        insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video.mp4", "video/mp4", takenAt) { out ->
+    private fun insertVideo() =
+        insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video.mp4", "video/mp4") { out ->
             instrumentation.context.assets.open("test.mp4").use { it.copyTo(out) }
         }
 
-    private fun insert(collection: Uri, name: String, mime: String, takenAt: Long, write: (OutputStream) -> Unit) {
+    private fun insert(collection: Uri, name: String, mime: String, write: (OutputStream) -> Unit) {
         val resolver = context.contentResolver
+        val takenAt = System.currentTimeMillis()
         val uri = checkNotNull(
             resolver.insert(
                 collection,

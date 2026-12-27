@@ -36,7 +36,7 @@
 
     <!-- Kinderansicht -->
     <string name="lock_title">Noch nicht gesperrt</string>
-    <string name="lock_text">Bestätige die Android-Abfrage zum Anpinnen der App. Erst dann erscheinen die Bilder.</string>
+    <string name="lock_text">Bestätige die Android-Abfrage zum Anpinnen der App. Erst dann erscheinen die Bilder. Beim ersten Mal erklärt Android danach noch den Vollbildmodus. Bestätige auch diesen Hinweis, bevor du das Handy weitergibst.</string>
     <string name="lock_button">Jetzt sperren</string>
     <string name="lock_back">Zurück zur Auswahl</string>
     <string name="kid_empty">Keine Bilder gefunden. Beende die Ansicht mit der Ecken-Geste.</string>

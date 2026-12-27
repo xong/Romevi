@@ -48,7 +48,6 @@ class KidActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         settings = SettingsStore(this).load()
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        hideSystemBars()
 
         // Zurück ist gesperrt. Ohne aktive Sperre darf man die Ansicht normal verlassen.
         onBackPressedDispatcher.addCallback(this) { if (!isPinned()) finish() }
@@ -63,7 +62,10 @@ class KidActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    locked = isPinned()
+                    val pinned = isPinned()
+                    // Vollbild erst nach dem Anpinnen, sonst überlagern sich zwei Android-Hinweise.
+                    if (pinned != locked) showSystemBars(!pinned)
+                    locked = pinned
                     delay(250)
                 }
             }
@@ -86,7 +88,7 @@ class KidActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) return
-        hideSystemBars()
+        if (locked) showSystemBars(false)
         // Erst mit Fokus ist die Activity im Vordergrund, vorher lehnt Android das Anpinnen ab.
         if (!lockRequested && !isPinned()) requestPin()
         lockRequested = true
@@ -164,10 +166,11 @@ class KidActivity : ComponentActivity() {
     private fun isPinned(): Boolean =
         getSystemService(ActivityManager::class.java).lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
 
-    private fun hideSystemBars() {
+    private fun showSystemBars(visible: Boolean) {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            val bars = WindowInsetsCompat.Type.systemBars()
+            if (visible) show(bars) else hide(bars)
         }
     }
 
