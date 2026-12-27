@@ -199,7 +199,9 @@ class KidModeTest {
                 down, SystemClock.uptimeMillis(), action, count, properties, coords,
                 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
             )
-            assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true))
+            val delivered = instrumentation.uiAutomation.injectInputEvent(event, true)
+            // Beim Loslassen darf die Kinderansicht schon geschlossen sein, dann fehlt der Empfänger.
+            if (action == MotionEvent.ACTION_DOWN) assertTrue(delivered)
             event.recycle()
         }
         val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
@@ -224,10 +226,15 @@ class KidModeTest {
     private fun find(tag: String): UiObject2? = device.findObject(By.res(tag))
 
     private fun waitFor(tag: String): UiObject2 {
-        val found = device.wait(Until.findObject(By.res(tag)), TIMEOUT)
+        val end = SystemClock.uptimeMillis() + TIMEOUT
+        var found: UiObject2? = null
+        while (found == null && SystemClock.uptimeMillis() < end) {
+            // Auf langsamen Emulatoren meldet sich manchmal der Launcher als „reagiert nicht“.
+            device.findObject(By.res("android:id/aerr_wait"))?.click()
+            found = device.wait(Until.findObject(By.res(tag)), 1_000)
+        }
         if (found == null) screenshot("fehler-$tag")
-        assertNotNull("Nicht gefunden: $tag", found)
-        return found
+        return checkNotNull(found) { "Nicht gefunden: $tag" }
     }
 
     private fun assertVolumeLocked() {
