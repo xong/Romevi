@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Romevi</string>
+
+    <!-- Startseite für Eltern -->
+    <string name="permission_title">Zugriff auf Fotos und Videos</string>
+    <string name="permission_text">Romevi zeigt deine Bilder und Videos nur an. Die App hat weder Schreibrechte noch Internetzugang und kann deshalb nichts löschen, ändern oder verschicken.</string>
+    <string name="permission_grant">Zugriff erlauben</string>
+    <string name="permission_partial">Romevi sieht nur die Medien, die du ausgewählt hast.</string>
+    <string name="permission_partial_change">Auswahl ändern</string>
+    <string name="albums_title">Welche Alben darf dein Kind sehen?</string>
+    <string name="albums_all">Alle</string>
+    <string name="albums_none">Keine</string>
+    <string name="albums_empty">Keine Fotos oder Videos gefunden.</string>
+    <string name="album_unnamed">Ohne Namen</string>
+    <string name="options_title">Einstellungen</string>
+    <string name="option_photos">Fotos zeigen</string>
+    <string name="option_videos">Videos zeigen</string>
+    <string name="option_shuffle">Zufällige Reihenfolge</string>
+    <string name="option_autoplay">Videos automatisch starten</string>
+    <string name="option_volume">Lautstärketasten sperren</string>
+    <string name="pin_title">Einmalig einrichten: PIN beim Lösen</string>
+    <string name="pin_text">Android hat eine eigene Geste, um die Sperre zu lösen. Damit das Handy dabei gesperrt wird, schalte in den Android-Sicherheitseinstellungen unter „App-Anpinnen“ (Samsung: „Fenster anheften“) die Option „Vor dem Lösen nach PIN fragen“ ein.</string>
+    <string name="pin_button">Sicherheitseinstellungen öffnen</string>
+    <string name="exit_title">So beendest du die Kinderansicht</string>
+    <string name="exit_step_1">1. Lege je einen Finger in zwei gegenüberliegende Ecken und halte sie 2 Sekunden, bis das Handy vibriert.</string>
+    <string name="exit_step_2">2. Halte danach die beiden anderen Ecken 2 Sekunden.</string>
+    <string name="start">Kinderansicht starten</string>
+    <plurals name="start_count">
+        <item quantity="one">%d Datei ausgewählt</item>
+        <item quantity="other">%d Dateien ausgewählt</item>
+    </plurals>
+    <string name="start_hint">Wähle mindestens ein Album aus.</string>
+    <string name="dialog_start">Verstanden, starten</string>
+    <string name="dialog_cancel">Abbrechen</string>
+
+    <!-- Kinderansicht -->
+    <string name="lock_title">Noch nicht gesperrt</string>
+    <string name="lock_text">Bestätige die Android-Abfrage zum Anpinnen der App. Erst dann erscheinen die Bilder.</string>
+    <string name="lock_button">Jetzt sperren</string>
+    <string name="lock_back">Zurück zur Auswahl</string>
+    <string name="kid_empty">Keine Bilder gefunden. Beende die Ansicht mit der Ecken-Geste.</string>
+    <string name="play">Abspielen</string>
+</resources>

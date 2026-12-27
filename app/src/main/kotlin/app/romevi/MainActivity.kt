@@ -1,0 +1,135 @@
+package app.romevi
+
+import android.Manifest
+import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings as SystemSettings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class Access { NONE, PARTIAL, FULL }
+
+data class ParentState(
+    val access: Access = Access.NONE,
+    val albums: List<Album>? = null,
+    val settings: Settings = Settings(),
+) {
+    val selectedCount: Int
+        get() = albums.orEmpty().filter { it.id in settings.albums }.sumOf { it.items.size }
+}
+
+class ParentViewModel(application: Application) : AndroidViewModel(application) {
+    private val store = SettingsStore(application)
+    private val repository = MediaRepository(application)
+    private var loading: Job? = null
+
+    private val _state = MutableStateFlow(ParentState(settings = store.load()))
+    val state: StateFlow<ParentState> = _state.asStateFlow()
+
+    fun refresh(access: Access) {
+        _state.update { it.copy(access = access) }
+        loading?.cancel()
+        if (access == Access.NONE) return
+        loading = viewModelScope.launch {
+            val settings = _state.value.settings
+            val albums = repository.load(settings.photos, settings.videos).toAlbums()
+            _state.update { it.copy(albums = albums) }
+        }
+    }
+
+    fun change(settings: Settings) {
+        val old = _state.value.settings
+        store.save(settings)
+        _state.update { it.copy(settings = settings) }
+        if (old.photos != settings.photos || old.videos != settings.videos) refresh(_state.value.access)
+    }
+}
+
+/** Startseite für Eltern: Alben auswählen, Einstellungen, Kinderansicht starten. */
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: ParentViewModel by viewModels()
+
+    private val permissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            // Nach zweimaligem Ablehnen zeigt Android keinen Dialog mehr, dann hilft nur die Einstellungsseite.
+            val blocked = currentAccess() == Access.NONE &&
+                result.keys.none { shouldShowRequestPermissionRationale(it) }
+            if (blocked) openAppSettings()
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            RomeviTheme {
+                ParentScreen(
+                    stateFlow = viewModel.state,
+                    onRequestAccess = { permissionRequest.launch(mediaPermissions) },
+                    onChange = viewModel::change,
+                    onOpenSecurity = { open(Intent(SystemSettings.ACTION_SECURITY_SETTINGS)) },
+                    onStart = { startActivity(KidActivity.intent(this)) },
+                )
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refresh(currentAccess())
+    }
+
+    private fun currentAccess(): Access = when {
+        Build.VERSION.SDK_INT < 33 -> if (granted(Manifest.permission.READ_EXTERNAL_STORAGE)) Access.FULL else Access.NONE
+        granted(Manifest.permission.READ_MEDIA_IMAGES) && granted(Manifest.permission.READ_MEDIA_VIDEO) -> Access.FULL
+        granted(Manifest.permission.READ_MEDIA_IMAGES) || granted(Manifest.permission.READ_MEDIA_VIDEO) -> Access.PARTIAL
+        Build.VERSION.SDK_INT >= 34 && granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) -> Access.PARTIAL
+        else -> Access.NONE
+    }
+
+    private fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun openAppSettings() =
+        open(Intent(SystemSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
+    private fun open(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            startActivity(Intent(SystemSettings.ACTION_SETTINGS))
+        }
+    }
+
+    private companion object {
+        val mediaPermissions: Array<String> = when {
+            Build.VERSION.SDK_INT >= 34 -> arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            )
+            Build.VERSION.SDK_INT == 33 -> arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VIDEO,
+            )
+            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
+}

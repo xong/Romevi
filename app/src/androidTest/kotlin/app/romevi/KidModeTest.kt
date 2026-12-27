@@ -1,0 +1,279 @@
+package app.romevi
+
+import android.Manifest
+import android.app.ActivityManager
+import android.content.ContentValues
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import android.provider.MediaStore
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.MotionEvent.PointerCoords
+import android.view.MotionEvent.PointerProperties
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.io.OutputStream
+
+/** Spielt den ganzen Weg auf einem echten Android durch: auswählen, anpinnen, wischen, ausbrechen, beenden. */
+@RunWith(AndroidJUnit4::class)
+class KidModeTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val device = UiDevice.getInstance(instrumentation)
+    private val inserted = mutableListOf<Uri>()
+
+    @Before
+    fun prepare() {
+        SettingsStore(context).save(Settings())
+        val permissions = if (Build.VERSION.SDK_INT >= 33) {
+            listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        } else {
+            listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        permissions.forEach { instrumentation.uiAutomation.grantRuntimePermission(context.packageName, it) }
+
+        // Neueste zuerst: Bild 1, Video, Bild 2.
+        val now = System.currentTimeMillis()
+        insertPhoto("1", Color.rgb(242, 166, 59), now)
+        insertVideo(now - 60_000)
+        insertPhoto("2", Color.rgb(47, 107, 79), now - 120_000)
+        device.setOrientationNatural()
+    }
+
+    @After
+    fun cleanUp() {
+        inserted.forEach { context.contentResolver.delete(it, null, null) }
+        device.unfreezeRotation()
+    }
+
+    @Test
+    fun kidCanSwipeButNotLeave() {
+        openKidMode()
+
+        // Solange die Android-Abfrage offen ist, darf nichts zu sehen sein.
+        val confirm = device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_ok_button")), TIMEOUT)
+        assertNotNull("Android-Abfrage zum Anpinnen fehlt", confirm)
+        assertNull(find("pager"))
+        screenshot("3-anpinnen")
+        confirm.click()
+
+        waitFor("page_0")
+        assertTrue(isPinned())
+        SystemClock.sleep(3_000) // Hinweis von Android ausblenden lassen
+        screenshot("4-foto")
+
+        swipeLeft()
+        waitFor("page_1")
+        SystemClock.sleep(1_500)
+        assertNull("Video startet nicht automatisch", find("play"))
+        screenshot("5-video")
+        tapCenter()
+        waitFor("play")
+        screenshot("6-video-pause")
+        tapCenter()
+        assertTrue(device.wait(Until.gone(By.res("play")), TIMEOUT))
+        waitFor("play") // Video ist zu Ende
+        swipeLeft()
+        waitFor("page_2")
+        swipeRight()
+        waitFor("page_1")
+
+        // Ausbruchsversuche
+        device.pressBack()
+        device.pressHome()
+        device.pressRecentApps()
+        device.openNotification()
+        SystemClock.sleep(1_500)
+        assertTrue(isPinned())
+        assertNotNull(find("page_1"))
+
+        val audio = context.getSystemService(AudioManager::class.java)
+        val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_UP)
+        device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_DOWN)
+        device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_DOWN)
+        assertEquals(volume, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+
+        // Nur eine Diagonale reicht nicht, und danach muss Wischen wieder gehen.
+        hold(falling = true)
+        assertNotNull(find("corner_hint"))
+        screenshot("7-geste")
+        SystemClock.sleep(6_000)
+        assertNull(find("corner_hint"))
+        assertTrue(isPinned())
+        swipeLeft()
+        waitFor("page_2")
+
+        // Eltern-Geste
+        hold(falling = true)
+        hold(falling = false)
+        waitFor("start")
+        assertFalse(isPinned())
+    }
+
+    @Test
+    fun declinedPinningShowsNothing() {
+        openKidMode()
+        val decline = device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_cancel_button")), TIMEOUT)
+        assertNotNull(decline)
+        decline.click()
+        assertNotNull(device.wait(Until.findObject(By.text(context.getString(R.string.lock_title))), TIMEOUT))
+        assertNull(find("pager"))
+        device.findObject(By.text(context.getString(R.string.lock_back))).click()
+        waitFor("start")
+    }
+
+    @Test
+    fun appCannotWriteOrGoOnline() {
+        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        val requested = info.requestedPermissions.orEmpty().toList()
+        assertFalse(requested.toString(), Manifest.permission.WRITE_EXTERNAL_STORAGE in requested)
+        assertFalse(requested.toString(), Manifest.permission.MANAGE_EXTERNAL_STORAGE in requested)
+        assertFalse(requested.toString(), Manifest.permission.INTERNET in requested)
+    }
+
+    private fun openKidMode() {
+        context.startActivity(
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        waitFor("album_$ALBUM").click()
+        SystemClock.sleep(1_000)
+        screenshot("1-eltern")
+        waitFor("start").click()
+        val start = waitFor("dialog_start")
+        screenshot("2-erklaerung")
+        start.click()
+    }
+
+    /** Zwei Finger 2,4 s in gegenüberliegende Ecken legen. */
+    private fun hold(falling: Boolean) {
+        val inset = 60f
+        val w = device.displayWidth.toFloat()
+        val h = device.displayHeight.toFloat()
+        val points = if (falling) {
+            listOf(inset to inset, w - inset to h - inset)
+        } else {
+            listOf(inset to h - inset, w - inset to inset)
+        }
+        val properties = Array(2) { PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+        val coords = Array(2) {
+            PointerCoords().apply { x = points[it].first; y = points[it].second; pressure = 1f; size = 1f }
+        }
+        val down = SystemClock.uptimeMillis()
+        fun send(action: Int, count: Int) {
+            val event = MotionEvent.obtain(
+                down, SystemClock.uptimeMillis(), action, count, properties, coords,
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+            )
+            assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true))
+            event.recycle()
+        }
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        send(MotionEvent.ACTION_DOWN, 1)
+        send(MotionEvent.ACTION_POINTER_DOWN or second, 2)
+        SystemClock.sleep(2_400)
+        send(MotionEvent.ACTION_POINTER_UP or second, 2)
+        send(MotionEvent.ACTION_UP, 1)
+    }
+
+    private fun swipeLeft() = swipe(0.8f, 0.2f)
+    private fun swipeRight() = swipe(0.2f, 0.8f)
+    private fun swipe(from: Float, to: Float) {
+        val y = device.displayHeight / 2
+        device.swipe((device.displayWidth * from).toInt(), y, (device.displayWidth * to).toInt(), y, 12)
+    }
+
+    private fun tapCenter() {
+        device.click(device.displayWidth / 2, device.displayHeight / 2)
+    }
+
+    private fun find(tag: String): UiObject2? = device.findObject(By.res(tag))
+
+    private fun waitFor(tag: String): UiObject2 {
+        val found = device.wait(Until.findObject(By.res(tag)), TIMEOUT)
+        if (found == null) screenshot("fehler-$tag")
+        assertNotNull("Nicht gefunden: $tag", found)
+        return found
+    }
+
+    private fun isPinned() = context.getSystemService(ActivityManager::class.java).lockTaskModeState !=
+        ActivityManager.LOCK_TASK_MODE_NONE
+
+    private fun screenshot(name: String) {
+        // Der Android-Build holt diesen Ordner nach dem Test vom Gerät.
+        val dir = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
+        device.takeScreenshot(File(dir, "$name.png"))
+    }
+
+    private fun insertPhoto(label: String, color: Int, takenAt: Long) {
+        val bitmap = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).apply {
+            drawColor(color)
+            drawText(label, 600f, 600f, Paint().apply {
+                this.color = Color.WHITE
+                textSize = 500f
+                textAlign = Paint.Align.CENTER
+            })
+        }
+        insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "foto-$label.jpg", "image/jpeg", takenAt) {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it)
+        }
+    }
+
+    private fun insertVideo(takenAt: Long) =
+        insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video.mp4", "video/mp4", takenAt) { out ->
+            instrumentation.context.assets.open("test.mp4").use { it.copyTo(out) }
+        }
+
+    private fun insert(collection: Uri, name: String, mime: String, takenAt: Long, write: (OutputStream) -> Unit) {
+        val resolver = context.contentResolver
+        val uri = checkNotNull(
+            resolver.insert(
+                collection,
+                ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/$ALBUM")
+                    put(MediaStore.MediaColumns.DATE_TAKEN, takenAt)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                },
+            ),
+        )
+        inserted += uri
+        checkNotNull(resolver.openOutputStream(uri)).use(write)
+        val done = ContentValues().apply {
+            put(MediaStore.MediaColumns.IS_PENDING, 0)
+            put(MediaStore.MediaColumns.DATE_TAKEN, takenAt) // Der Medienscanner kann den Wert überschreiben.
+        }
+        resolver.update(uri, done, null, null)
+    }
+
+    private companion object {
+        const val ALBUM = "Urlaub"
+        const val TIMEOUT = 15_000L
+    }
+}
