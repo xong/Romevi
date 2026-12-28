@@ -490,18 +490,20 @@ class KidModeTest {
     private fun insert(collection: Uri, name: String, mime: String, write: (OutputStream) -> Unit) {
         val resolver = context.contentResolver
         val takenAt = System.currentTimeMillis()
-        val uri = checkNotNull(
-            resolver.insert(
-                collection,
-                ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/$ALBUM")
-                    put(MediaStore.MediaColumns.DATE_TAKEN, takenAt)
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                },
-            ),
-        )
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/$ALBUM")
+            put(MediaStore.MediaColumns.DATE_TAKEN, takenAt)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        // Kurz nach dem Start des Emulators nimmt der Speicher noch nichts an, obwohl Lesen schon klappt.
+        var created: Uri? = null
+        waitUntil("Speicher nimmt $name nicht an") {
+            created = resolver.insert(collection, values)
+            created != null
+        }
+        val uri = checkNotNull(created)
         inserted += uri
         checkNotNull(resolver.openOutputStream(uri)).use(write)
         val done = ContentValues().apply {
