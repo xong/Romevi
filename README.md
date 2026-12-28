@@ -17,7 +17,7 @@ Android-App, mit der kleine Kinder Fotos und Videos auf dem Handy ansehen könne
 - **Diashow:** Auf Wunsch blättert die App von selbst weiter.
 - **Ersteinrichtung:** Beim ersten Start übt man das Beenden und richtet die Schutzfunktionen ein.
 - **Sprachen:** Deutsch und Englisch.
-- **Kostenlos:** Alle Funktionen sind frei. Eine Seite für freiwillige Unterstützung lässt sich in `Support.kt` eintragen; ohne Adresse erscheint kein Hinweis.
+- **Kostenlos:** Alle Funktionen sind frei. Es gibt keine Werbung, keine Käufe und keine Datenerhebung.
 
 ## Kinderansicht beenden
 
@@ -46,4 +46,21 @@ Kotlin, Jetpack Compose, Media3 und Coil. Benötigt JDK 17 oder neuer und das An
 ./gradlew connectedDebugAndroidTest  # Kompletter Ablauf auf Gerät oder Emulator (ab Android 10)
 ```
 
-Die APK ist mit dem öffentlichen Schlüssel `app/debug.keystore` signiert. Das reicht zum privaten Installieren. Für eine Veröffentlichung braucht es einen eigenen, geheimen Schlüssel.
+Ohne weitere Angaben ist die APK mit dem öffentlichen Schlüssel `app/debug.keystore` signiert. Das reicht zum privaten Installieren.
+
+### Version für Google Play
+
+Google Play verlangt ein App Bundle (AAB), signiert mit dem geheimen Upload-Schlüssel. Ort und Passwort stehen in `~/.gradle/gradle.properties`, nie im Repository:
+
+```properties
+romevi.keystore=/pfad/zu/romevi-upload.jks
+romevi.password=…
+```
+
+```sh
+./gradlew bundleRelease              # AAB: app/build/outputs/bundle/release/
+```
+
+Vor jedem Hochladen `versionCode` in `app/build.gradle.kts` erhöhen.
+
+Die Datenschutzerklärung steht in [docs/datenschutz.md](docs/datenschutz.md) und [docs/privacy.md](docs/privacy.md). Ändert sich, was die App liest oder speichert, müssen auch diese Texte, `privacy_text` in der App und die Angaben in der Play Console angepasst werden.
