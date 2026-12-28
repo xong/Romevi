@@ -9,6 +9,10 @@ Android-App, mit der kleine Kinder Fotos und Videos auf dem Handy ansehen könne
 - **Nur lesen:** Die App hat weder Schreibrechte noch Internetzugang. Sie kann fremde Medien technisch nicht löschen, ändern oder verschicken.
 - **Kindersperre:** Die App wird über Androids App-Anpinnen gesperrt. Home, App-Wechsel, Zurück und Benachrichtigungsleiste sind blockiert, auf Wunsch auch die Lautstärketasten. Ohne aktive Sperre zeigt die Kinderansicht keine Bilder.
 
+- **Ruhe:** Auf Wunsch schaltet die App für die Dauer der Kinderansicht „Nicht stören“ ein und danach wieder aus. Nur der Wecker kommt durch. Dafür braucht sie einmalig Androids Erlaubnis.
+- **Lautstärke-Obergrenze:** Voreingestellt sind 60 %. Danach gilt wieder die vorherige Lautstärke.
+- **Zeitlimit:** Nach 10 bis 60 Minuten erscheint ein Schlussbild. Die App bleibt dabei gesperrt.
+
 ## Kinderansicht beenden
 
 1. Zwei Finger in zwei diagonal gegenüberliegende Ecken legen und 2 Sekunden halten, bis das Handy vibriert.
@@ -23,7 +27,7 @@ Beim allerersten Start der Kinderansicht zeigt Android zwei eigene Hinweise: die
 ## Grenzen
 
 - Die Ein-/Aus-Taste kann keine normale App sperren.
-- Gegen eingehende Anrufe hilft der Flugmodus oder „Nicht stören“.
+- Mit „Nicht stören“ sind Anrufe stumm und werden nicht eingeblendet. Ganz sicher ist nur der Flugmodus.
 - Die App läuft ab Android 7. Auf iPhone und iPad gibt es sie nicht; dort bietet Apple den „Geführten Zugriff“, der die Fotos-App ähnlich sperrt.
 
 ## Entwicklung

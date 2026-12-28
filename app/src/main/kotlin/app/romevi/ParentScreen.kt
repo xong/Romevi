@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,17 +26,21 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.roundToInt
 
 @Composable
 fun ParentScreen(
@@ -62,6 +68,7 @@ fun ParentScreen(
     onRequestAccess: () -> Unit,
     onChange: (Settings) -> Unit,
     onOpenSecurity: () -> Unit,
+    onAllowDoNotDisturb: () -> Unit,
     onStart: () -> Unit,
 ) {
     val state by stateFlow.collectAsStateWithLifecycle()
@@ -80,7 +87,7 @@ fun ParentScreen(
         if (state.access == Access.NONE) {
             PermissionRequest(Modifier.padding(padding), onRequestAccess)
         } else {
-            ParentContent(state, padding, onRequestAccess, onChange, onOpenSecurity)
+            ParentContent(state, padding, onRequestAccess, onChange, onOpenSecurity, onAllowDoNotDisturb)
         }
     }
 
@@ -151,6 +158,7 @@ private fun ParentContent(
     onRequestAccess: () -> Unit,
     onChange: (Settings) -> Unit,
     onOpenSecurity: () -> Unit,
+    onAllowDoNotDisturb: () -> Unit,
 ) {
     val settings = state.settings
     val albums = state.albums
@@ -197,7 +205,17 @@ private fun ParentContent(
                 Option(R.string.option_videos, settings.videos) { onChange(settings.copy(videos = it)) }
                 Option(R.string.option_shuffle, settings.shuffle) { onChange(settings.copy(shuffle = it)) }
                 Option(R.string.option_autoplay, settings.autoplay) { onChange(settings.copy(autoplay = it)) }
+                Option(
+                    R.string.option_dnd,
+                    checked = settings.doNotDisturb && state.canUseDoNotDisturb,
+                    hint = R.string.option_dnd_hint,
+                ) {
+                    onChange(settings.copy(doNotDisturb = it))
+                    if (it && !state.canUseDoNotDisturb) onAllowDoNotDisturb()
+                }
                 Option(R.string.option_volume, settings.lockVolume) { onChange(settings.copy(lockVolume = it)) }
+                VolumeLimit(settings.maxVolumePercent) { onChange(settings.copy(maxVolumePercent = it)) }
+                TimeLimit(settings.timeLimitMinutes) { onChange(settings.copy(timeLimitMinutes = it)) }
             }
         }
         fullWidth("exit") {
@@ -264,7 +282,7 @@ private fun AlbumTile(album: Album, selected: Boolean, onSelect: (Boolean) -> Un
 }
 
 @Composable
-private fun Option(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun Option(label: Int, checked: Boolean, hint: Int? = null, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -272,10 +290,64 @@ private fun Option(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+            if (hint != null) Text(stringResource(hint), style = MaterialTheme.typography.bodySmall)
+        }
         Switch(checked, onCheckedChange = null)
     }
 }
+
+@Composable
+private fun VolumeLimit(percent: Int, onChange: (Int) -> Unit) {
+    // Während des Ziehens nur anzeigen, gespeichert wird beim Loslassen.
+    var value by remember(percent) { mutableFloatStateOf(percent.toFloat()) }
+    val shown = value.roundToInt()
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Text(
+            if (shown < 100) {
+                stringResource(R.string.option_max_volume, shown)
+            } else {
+                stringResource(R.string.option_max_volume_off)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Slider(
+            value = value,
+            onValueChange = { value = it },
+            onValueChangeFinished = { onChange(value.roundToInt()) },
+            valueRange = 10f..100f,
+            steps = 8, // 10er-Schritte
+        )
+    }
+}
+
+@Composable
+private fun TimeLimit(minutes: Int, onChange: (Int) -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.option_time_limit), style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TIME_LIMITS.forEach { limit ->
+                FilterChip(
+                    selected = limit == minutes,
+                    onClick = { onChange(limit) },
+                    label = {
+                        Text(
+                            if (limit == 0) {
+                                stringResource(R.string.time_limit_off)
+                            } else {
+                                stringResource(R.string.time_limit_minutes, limit)
+                            },
+                        )
+                    },
+                )
+            }
+        }
+        Text(stringResource(R.string.time_limit_hint), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private val TIME_LIMITS = listOf(0, 10, 15, 20, 30, 45, 60)
 
 @Composable
 private fun InfoCard(title: Int, content: @Composable () -> Unit) {

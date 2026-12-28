@@ -10,6 +10,12 @@ data class Settings(
     val shuffle: Boolean = false,
     val autoplay: Boolean = true,
     val lockVolume: Boolean = true,
+    /** Wirkt nur, wenn Android der App den Zugriff auf „Nicht stören“ erlaubt. */
+    val doNotDisturb: Boolean = true,
+    /** 0 bedeutet kein Zeitlimit. */
+    val timeLimitMinutes: Int = 0,
+    /** Obergrenze in Prozent der Gerätelautstärke, 100 bedeutet keine Obergrenze. */
+    val maxVolumePercent: Int = 60,
     val gestureExplained: Boolean = false,
 )
 
@@ -26,6 +32,9 @@ class SettingsStore(context: Context) {
             shuffle = prefs.getBoolean("shuffle", default.shuffle),
             autoplay = prefs.getBoolean("autoplay", default.autoplay),
             lockVolume = prefs.getBoolean("lockVolume", default.lockVolume),
+            doNotDisturb = prefs.getBoolean("doNotDisturb", default.doNotDisturb),
+            timeLimitMinutes = prefs.getInt("timeLimitMinutes", default.timeLimitMinutes),
+            maxVolumePercent = prefs.getInt("maxVolumePercent", default.maxVolumePercent),
             gestureExplained = prefs.getBoolean("gestureExplained", default.gestureExplained),
         )
     }
@@ -37,6 +46,9 @@ class SettingsStore(context: Context) {
         putBoolean("shuffle", settings.shuffle)
         putBoolean("autoplay", settings.autoplay)
         putBoolean("lockVolume", settings.lockVolume)
+        putBoolean("doNotDisturb", settings.doNotDisturb)
+        putInt("timeLimitMinutes", settings.timeLimitMinutes)
+        putInt("maxVolumePercent", settings.maxVolumePercent)
         putBoolean("gestureExplained", settings.gestureExplained)
     }
 }

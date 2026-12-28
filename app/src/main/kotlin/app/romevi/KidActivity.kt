@@ -38,7 +38,11 @@ class KidActivity : ComponentActivity() {
     private var items by mutableStateOf<List<MediaItem>?>(null)
     private var pendingCorners by mutableStateOf<ExitGesture.Diagonal?>(null)
 
+    private var timeOver by mutableStateOf(false)
+
     private lateinit var settings: Settings
+    private lateinit var guard: DeviceGuard
+    private lateinit var playTime: PlayTime
     private val exitGesture = ExitGesture()
     private var gestureTimer: Job? = null
     private var swallowTouches = false
@@ -47,6 +51,12 @@ class KidActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = SettingsStore(this).load()
+        guard = DeviceGuard(this)
+        playTime = PlayTime(
+            limitMs = settings.timeLimitMinutes.takeIf { it > 0 }?.let { it * 60_000L },
+            usedMs = savedInstanceState?.getLong(STATE_USED_MS) ?: 0,
+        )
+        timeOver = playTime.isOver
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // Zurück ist gesperrt. Ohne aktive Sperre darf man die Ansicht normal verlassen.
@@ -61,11 +71,19 @@ class KidActivity : ComponentActivity() {
         // Android meldet Änderungen am Pin-Status nur an Geräteverwaltungs-Apps, daher regelmäßig abfragen.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                playTime.pause()
                 while (true) {
                     val pinned = isPinned()
-                    // Vollbild erst nach dem Anpinnen, sonst überlagern sich zwei Android-Hinweise.
-                    if (pinned != locked) showSystemBars(!pinned)
+                    if (pinned != locked) {
+                        // Vollbild erst nach dem Anpinnen, sonst überlagern sich zwei Android-Hinweise.
+                        showSystemBars(!pinned)
+                        if (pinned) guard.begin(settings) else guard.restore()
+                    }
                     locked = pinned
+                    // Auch Kopfhörer und Lautsprecher können lauter stellen, daher laufend prüfen.
+                    if (pinned) guard.limitVolume(settings.maxVolumePercent)
+                    playTime.tick(SystemClock.elapsedRealtime(), watching = pinned)
+                    timeOver = playTime.isOver
                     delay(250)
                 }
             }
@@ -76,6 +94,7 @@ class KidActivity : ComponentActivity() {
                 KidScreen(
                     items = items,
                     locked = locked,
+                    timeOver = timeOver,
                     autoplay = settings.autoplay,
                     cornerHint = pendingCorners,
                     onLock = ::requestPin,
@@ -83,6 +102,17 @@ class KidActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(STATE_USED_MS, playTime.usedMs)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Über Androids eigene Geste verlassen. Bei ausgeschaltetem Bildschirm bleibt die App angepinnt.
+        if (!isPinned()) guard.restore()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -152,6 +182,7 @@ class KidActivity : ComponentActivity() {
 
     private fun leave() {
         if (isPinned()) stopLockTask()
+        guard.restore()
         finish()
     }
 
@@ -186,6 +217,7 @@ class KidActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_SEED = "seed"
+        private const val STATE_USED_MS = "usedMs"
         private const val CORNER_DP = 120
         private const val VIBRATION_MS = 120L
 

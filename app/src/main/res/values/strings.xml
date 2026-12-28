@@ -19,6 +19,14 @@
     <string name="option_shuffle">Zufällige Reihenfolge</string>
     <string name="option_autoplay">Videos automatisch starten</string>
     <string name="option_volume">Lautstärketasten sperren</string>
+    <string name="option_dnd">„Nicht stören“ einschalten</string>
+    <string name="option_dnd_hint">Anrufe und Benachrichtigungen bleiben während der Kinderansicht stumm und unsichtbar. Dein Wecker klingelt trotzdem. Beim ersten Einschalten fragt Android nach einer Erlaubnis für Romevi.</string>
+    <string name="option_max_volume">Höchste Lautstärke: %d %%</string>
+    <string name="option_max_volume_off">Höchste Lautstärke: keine Obergrenze</string>
+    <string name="option_time_limit">Zeitlimit</string>
+    <string name="time_limit_off">Aus</string>
+    <string name="time_limit_minutes">%d min</string>
+    <string name="time_limit_hint">Danach erscheint ein Schlussbild. Die App bleibt gesperrt, bis du sie mit der Ecken-Geste beendest.</string>
     <string name="pin_title">Einmalig einrichten: PIN beim Lösen</string>
     <string name="pin_text">Android hat eine eigene Geste, um die Sperre zu lösen. Damit das Handy dabei gesperrt wird, schalte in den Android-Sicherheitseinstellungen unter „App-Anpinnen“ (Samsung: „Fenster anheften“) die Option „Vor dem Lösen nach PIN fragen“ ein.</string>
     <string name="pin_button">Sicherheitseinstellungen öffnen</string>
@@ -40,5 +48,6 @@
     <string name="lock_button">Jetzt sperren</string>
     <string name="lock_back">Zurück zur Auswahl</string>
     <string name="kid_empty">Keine Bilder gefunden. Beende die Ansicht mit der Ecken-Geste.</string>
+    <string name="time_over">Schluss für jetzt.\nGib das Handy zurück!</string>
     <string name="play">Abspielen</string>
 </resources>

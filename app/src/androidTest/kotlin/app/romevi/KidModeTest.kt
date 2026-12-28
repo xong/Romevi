@@ -2,6 +2,7 @@ package app.romevi
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,6 +24,7 @@ import android.view.MotionEvent.PointerProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -44,6 +46,7 @@ class KidModeTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
+    private val audio = context.getSystemService(AudioManager::class.java)
     private val inserted = mutableListOf<Uri>()
 
     @Before
@@ -77,12 +80,22 @@ class KidModeTest {
 
     @After
     fun cleanUp() {
+        device.executeShellCommand("cmd notification disallow_dnd ${context.packageName}")
         inserted.forEach { context.contentResolver.delete(it, null, null) }
         device.unfreezeRotation()
     }
 
     @Test
     fun kidCanSwipeButNotLeave() {
+        device.executeShellCommand("cmd notification allow_dnd ${context.packageName}")
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        waitUntil("Zugriff auf Nicht stören fehlt") { notifications.isNotificationPolicyAccessGranted }
+        val filterBefore = notifications.currentInterruptionFilter
+        val policyBefore = notifications.notificationPolicy
+        val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val loud = maxVolume - 1
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, loud, 0)
+
         openKidMode()
 
         // Solange die Android-Abfrage offen ist, darf nichts zu sehen sein.
@@ -98,6 +111,12 @@ class KidModeTest {
         device.wait(Until.findObject(By.text("Got it")), 5_000)?.click()
         SystemClock.sleep(3_000)
         screenshot("4-foto")
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, notifications.currentInterruptionFilter)
+        val limit = DeviceGuard.volumeLimit(maxVolume, Settings().maxVolumePercent)
+        assertEquals(limit, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, maxVolume, 0) // wie über Kopfhörertasten
+        SystemClock.sleep(1_000)
+        assertEquals(limit, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
         assertVolumeLocked()
 
         swipeLeft()
@@ -142,6 +161,30 @@ class KidModeTest {
         hold(falling = false)
         waitFor("start")
         assertFalse(isPinned())
+        waitUntil("Nicht stören bleibt an") { notifications.currentInterruptionFilter == filterBefore }
+        assertEquals(policyBefore, notifications.notificationPolicy)
+        assertEquals(loud, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
+    @Test
+    fun timeLimitEndsShowButKeepsLock() {
+        SettingsStore(context).save(Settings(timeLimitMinutes = 1))
+        openKidMode()
+        device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_ok_button")), TIMEOUT).click()
+        waitFor("page_0")
+        device.wait(Until.findObject(By.text("Got it")), 5_000)?.click()
+        SystemClock.sleep(35_000)
+        assertNotNull("Zeitlimit greift zu früh", find("page_0"))
+        assertNotNull(device.wait(Until.findObject(By.res("time_over")), 45_000))
+        assertNull(find("pager"))
+        screenshot("9-schluss")
+        device.pressHome()
+        SystemClock.sleep(1_000)
+        assertTrue(isPinned())
+        hold(falling = true)
+        hold(falling = false)
+        waitFor("start")
+        assertFalse(isPinned())
     }
 
     @Test
@@ -173,6 +216,8 @@ class KidModeTest {
         waitFor("album_$ALBUM").click()
         SystemClock.sleep(1_000)
         screenshot("1-eltern")
+        device.findObject(By.res("parent_list")).scroll(Direction.DOWN, 0.8f)
+        screenshot("1b-einstellungen")
         waitFor("start").click()
         val start = waitFor("dialog_start")
         screenshot("2-erklaerung")
@@ -238,7 +283,6 @@ class KidModeTest {
     }
 
     private fun assertVolumeLocked() {
-        val audio = context.getSystemService(AudioManager::class.java)
         val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         repeat(2) { device.pressKeyCode(KeyEvent.KEYCODE_VOLUME_DOWN) }
         SystemClock.sleep(500)

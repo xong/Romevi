@@ -58,6 +58,7 @@ import coil3.compose.AsyncImage
 fun KidScreen(
     items: List<MediaItem>?,
     locked: Boolean,
+    timeOver: Boolean,
     autoplay: Boolean,
     cornerHint: ExitGesture.Diagonal?,
     onLock: () -> Unit,
@@ -71,6 +72,7 @@ fun KidScreen(
     ) {
         when {
             !locked -> LockScreen(onLock, onLeave)
+            timeOver -> TimeOverScreen()
             items == null -> Unit
             items.isEmpty() -> Text(
                 stringResource(R.string.kid_empty),
@@ -118,6 +120,29 @@ private fun LockScreen(onLock: () -> Unit, onLeave: () -> Unit) {
         )
         Button(onLock) { Text(stringResource(R.string.lock_button)) }
         TextButton(onLeave) { Text(stringResource(R.string.lock_back), color = Color.White) }
+    }
+}
+
+/** Bleibt angepinnt: Weiter geht es nur mit der Eltern-Geste. */
+@Composable
+private fun TimeOverScreen() {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp).testTag("time_over"),
+        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_moon),
+            contentDescription = null,
+            tint = Color(0xFFF2A63B),
+            modifier = Modifier.size(160.dp),
+        )
+        Text(
+            stringResource(R.string.time_over),
+            color = Color.White,
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

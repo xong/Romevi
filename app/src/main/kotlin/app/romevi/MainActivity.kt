@@ -30,6 +30,7 @@ data class ParentState(
     val access: Access = Access.NONE,
     val albums: List<Album>? = null,
     val settings: Settings = Settings(),
+    val canUseDoNotDisturb: Boolean = false,
 ) {
     val selectedCount: Int
         get() = albums.orEmpty().filter { it.id in settings.albums }.sumOf { it.items.size }
@@ -38,12 +39,13 @@ data class ParentState(
 class ParentViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SettingsStore(application)
     private val repository = MediaRepository(application)
+    private val guard = DeviceGuard(application)
     private var loading: Job? = null
 
     private val _state = MutableStateFlow(ParentState(settings = store.load()))
     val state: StateFlow<ParentState> = _state.asStateFlow()
 
-    fun refresh(access: Access) {
+    private fun refresh(access: Access) {
         _state.update { it.copy(access = access) }
         loading?.cancel()
         if (access == Access.NONE) return
@@ -52,6 +54,13 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
             val albums = repository.load(settings.photos, settings.videos).toAlbums()
             _state.update { it.copy(albums = albums) }
         }
+    }
+
+    /** Bei jeder Rückkehr zur Startseite, auch aus den Android-Einstellungen. */
+    fun onReturn(access: Access) {
+        guard.restore() // Falls die Kinderansicht nicht regulär beendet wurde.
+        _state.update { it.copy(canUseDoNotDisturb = guard.canUseDoNotDisturb) }
+        refresh(access)
     }
 
     fun change(settings: Settings) {
@@ -85,6 +94,9 @@ class MainActivity : ComponentActivity() {
                     onRequestAccess = { permissionRequest.launch(mediaPermissions) },
                     onChange = viewModel::change,
                     onOpenSecurity = { open(Intent(SystemSettings.ACTION_SECURITY_SETTINGS)) },
+                    onAllowDoNotDisturb = {
+                        open(Intent(SystemSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                    },
                     onStart = { startActivity(KidActivity.intent(this)) },
                 )
             }
@@ -93,7 +105,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refresh(currentAccess())
+        viewModel.onReturn(currentAccess())
     }
 
     private fun currentAccess(): Access = when {
