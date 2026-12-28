@@ -15,6 +15,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -31,19 +32,33 @@ data class ParentState(
     val albums: List<Album>? = null,
     val settings: Settings = Settings(),
     val canUseDoNotDisturb: Boolean = false,
+    val profiles: List<Profile> = emptyList(),
+    val activeProfile: String = Profile.FIRST_ID,
+    val gestureExplained: Boolean = false,
+    val setupDone: Boolean = false,
 ) {
     val selectedCount: Int
         get() = albums.orEmpty().filter { it.id in settings.albums }.sumOf { it.items.size }
 }
 
 class ParentViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = SettingsStore(application)
+    private val app = AppStore(application)
     private val repository = MediaRepository(application)
     private val guard = DeviceGuard(application)
     private var loading: Job? = null
 
-    private val _state = MutableStateFlow(ParentState(settings = store.load()))
+    private val _state = MutableStateFlow(
+        ParentState(
+            profiles = app.profiles(),
+            activeProfile = app.activeProfile,
+            gestureExplained = app.gestureExplained,
+            setupDone = app.setupDone,
+        ).withStoredSettings(),
+    )
     val state: StateFlow<ParentState> = _state.asStateFlow()
+
+    private fun ParentState.withStoredSettings() =
+        copy(settings = SettingsStore(getApplication(), activeProfile).load())
 
     private fun refresh(access: Access) {
         _state.update { it.copy(access = access) }
@@ -65,9 +80,47 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
 
     fun change(settings: Settings) {
         val old = _state.value.settings
-        store.save(settings)
+        SettingsStore(getApplication(), _state.value.activeProfile).save(settings)
         _state.update { it.copy(settings = settings) }
         if (old.photos != settings.photos || old.videos != settings.videos) refresh(_state.value.access)
+    }
+
+    fun onGestureExplained() {
+        app.gestureExplained = true
+        _state.update { it.copy(gestureExplained = true) }
+    }
+
+    fun setSetupDone(done: Boolean) {
+        app.setupDone = done
+        _state.update { it.copy(setupDone = done) }
+    }
+
+    val profileActions = object : ProfileActions {
+        override fun select(id: String) {
+            app.activeProfile = id
+            reload()
+        }
+
+        override fun add(name: String) = select(app.addProfile(name).id)
+
+        override fun rename(id: String, name: String) {
+            app.rename(id, name)
+            reload()
+        }
+
+        override fun delete(id: String) {
+            app.deleteProfile(id)
+            SettingsStore(getApplication(), id).delete()
+            reload()
+        }
+
+        private fun reload() {
+            _state.update {
+                it.copy(profiles = app.profiles(), activeProfile = app.activeProfile).withStoredSettings()
+            }
+            // Das andere Profil kann Fotos oder Videos ausblenden, dann ändern sich die Alben.
+            refresh(_state.value.access)
+        }
     }
 }
 
@@ -97,6 +150,10 @@ class MainActivity : ComponentActivity() {
                     onAllowDoNotDisturb = {
                         open(Intent(SystemSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                     },
+                    profiles = viewModel.profileActions,
+                    onSupport = { open(Intent(Intent.ACTION_VIEW, SUPPORT_URL.toUri())) },
+                    onGestureExplained = viewModel::onGestureExplained,
+                    onSetupDone = viewModel::setSetupDone,
                     onStart = { startActivity(KidActivity.intent(this)) },
                 )
             }

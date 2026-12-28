@@ -4,11 +4,8 @@ import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
@@ -17,7 +14,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.getSystemService
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -95,7 +91,7 @@ class KidActivity : ComponentActivity() {
                     items = items,
                     locked = locked,
                     timeOver = timeOver,
-                    autoplay = settings.autoplay,
+                    settings = settings,
                     cornerHint = pendingCorners,
                     onLock = ::requestPin,
                     onLeave = ::finish,
@@ -145,7 +141,7 @@ class KidActivity : ComponentActivity() {
             }
         }
         val view = window.decorView
-        val corner = minOf(CORNER_DP * resources.displayMetrics.density, minOf(view.width, view.height) / 3f)
+        val corner = minOf(ExitGesture.CORNER_DP * resources.displayMetrics.density, minOf(view.width, view.height) / 3f)
         exitGesture.onTouches(touches, view.width.toFloat(), view.height.toFloat(), corner, SystemClock.uptimeMillis())
 
         if (exitGesture.isRunning) {
@@ -167,9 +163,9 @@ class KidActivity : ComponentActivity() {
         gestureTimer = lifecycleScope.launch {
             while (exitGesture.isRunning) {
                 when (exitGesture.tick(SystemClock.uptimeMillis())) {
-                    ExitGesture.Event.FIRST_DONE -> vibrate()
+                    ExitGesture.Event.FIRST_DONE -> vibrateShortly()
                     ExitGesture.Event.COMPLETE -> {
-                        vibrate()
+                        vibrateShortly()
                         leave()
                     }
                     ExitGesture.Event.NONE -> Unit
@@ -205,21 +201,9 @@ class KidActivity : ComponentActivity() {
         }
     }
 
-    private fun vibrate() {
-        val vibrator = getSystemService<Vibrator>() ?: return
-        if (Build.VERSION.SDK_INT >= 26) {
-            vibrator.vibrate(VibrationEffect.createOneShot(VIBRATION_MS, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(VIBRATION_MS)
-        }
-    }
-
     companion object {
         private const val EXTRA_SEED = "seed"
         private const val STATE_USED_MS = "usedMs"
-        private const val CORNER_DP = 120
-        private const val VIBRATION_MS = 120L
 
         fun intent(context: Context): Intent =
             Intent(context, KidActivity::class.java).putExtra(EXTRA_SEED, System.nanoTime())

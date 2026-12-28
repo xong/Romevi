@@ -69,9 +69,23 @@ fun ParentScreen(
     onChange: (Settings) -> Unit,
     onOpenSecurity: () -> Unit,
     onAllowDoNotDisturb: () -> Unit,
+    profiles: ProfileActions,
+    onSupport: () -> Unit,
+    onGestureExplained: () -> Unit,
+    onSetupDone: (Boolean) -> Unit,
     onStart: () -> Unit,
 ) {
     val state by stateFlow.collectAsStateWithLifecycle()
+    if (state.access != Access.NONE && !state.setupDone) {
+        SetupScreen(
+            canUseDoNotDisturb = state.canUseDoNotDisturb,
+            onOpenSecurity = onOpenSecurity,
+            onAllowDoNotDisturb = onAllowDoNotDisturb,
+            onGesturePractised = onGestureExplained,
+            onDone = { onSetupDone(true) },
+        )
+        return
+    }
     var explainGesture by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -79,7 +93,7 @@ fun ParentScreen(
         bottomBar = {
             if (state.access != Access.NONE) {
                 StartBar(state.selectedCount) {
-                    if (state.settings.gestureExplained) onStart() else explainGesture = true
+                    if (state.gestureExplained) onStart() else explainGesture = true
                 }
             }
         },
@@ -87,7 +101,10 @@ fun ParentScreen(
         if (state.access == Access.NONE) {
             PermissionRequest(Modifier.padding(padding), onRequestAccess)
         } else {
-            ParentContent(state, padding, onRequestAccess, onChange, onOpenSecurity, onAllowDoNotDisturb)
+            ParentContent(
+                state, padding, onRequestAccess, onChange, onOpenSecurity, onAllowDoNotDisturb,
+                profiles, onSupport, onRepeatSetup = { onSetupDone(false) },
+            )
         }
     }
 
@@ -101,7 +118,7 @@ fun ParentScreen(
                 Button(
                     onClick = {
                         explainGesture = false
-                        onChange(state.settings.copy(gestureExplained = true))
+                        onGestureExplained()
                         onStart()
                     },
                     modifier = Modifier.testTag("dialog_start"),
@@ -159,6 +176,9 @@ private fun ParentContent(
     onChange: (Settings) -> Unit,
     onOpenSecurity: () -> Unit,
     onAllowDoNotDisturb: () -> Unit,
+    profiles: ProfileActions,
+    onSupport: () -> Unit,
+    onRepeatSetup: () -> Unit,
 ) {
     val settings = state.settings
     val albums = state.albums
@@ -169,6 +189,7 @@ private fun ParentContent(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        fullWidth("profiles") { ProfileRow(state.profiles, state.activeProfile, profiles) }
         fullWidth("albums_title") {
             Column {
                 Text(stringResource(R.string.albums_title), style = MaterialTheme.typography.headlineSmall)
@@ -215,7 +236,25 @@ private fun ParentContent(
                 }
                 Option(R.string.option_volume, settings.lockVolume) { onChange(settings.copy(lockVolume = it)) }
                 VolumeLimit(settings.maxVolumePercent) { onChange(settings.copy(maxVolumePercent = it)) }
-                TimeLimit(settings.timeLimitMinutes) { onChange(settings.copy(timeLimitMinutes = it)) }
+                Option(R.string.option_zoom, settings.zoom, R.string.option_zoom_hint) {
+                    onChange(settings.copy(zoom = it))
+                }
+                Choice(
+                    title = R.string.option_time_limit,
+                    hint = R.string.time_limit_hint,
+                    off = R.string.time_limit_off,
+                    label = R.string.time_limit_minutes,
+                    values = TIME_LIMITS,
+                    selected = settings.timeLimitMinutes,
+                ) { onChange(settings.copy(timeLimitMinutes = it)) }
+                Choice(
+                    title = R.string.option_slideshow,
+                    hint = R.string.slideshow_hint,
+                    off = R.string.slideshow_off,
+                    label = R.string.slideshow_seconds,
+                    values = SLIDESHOW_SECONDS,
+                    selected = settings.slideshowSeconds,
+                ) { onChange(settings.copy(slideshowSeconds = it)) }
             }
         }
         fullWidth("exit") {
@@ -225,6 +264,19 @@ private fun ParentContent(
             InfoCard(R.string.pin_title) {
                 Text(stringResource(R.string.pin_text))
                 OutlinedButton(onOpenSecurity) { Text(stringResource(R.string.pin_button)) }
+            }
+        }
+        fullWidth("setup") {
+            TextButton(onRepeatSetup) { Text(stringResource(R.string.setup_again)) }
+        }
+        if (SUPPORT_URL.isNotEmpty()) {
+            fullWidth("support") {
+                InfoCard(R.string.support_title) {
+                    Text(stringResource(R.string.support_text))
+                    OutlinedButton(onSupport, Modifier.testTag("support")) {
+                        Text(stringResource(R.string.support_button))
+                    }
+                }
             }
         }
     }
@@ -322,32 +374,34 @@ private fun VolumeLimit(percent: Int, onChange: (Int) -> Unit) {
     }
 }
 
+/** Auswahl einer Zahl, 0 bedeutet aus. */
 @Composable
-private fun TimeLimit(minutes: Int, onChange: (Int) -> Unit) {
+private fun Choice(
+    title: Int,
+    hint: Int,
+    off: Int,
+    label: Int,
+    values: List<Int>,
+    selected: Int,
+    onChange: (Int) -> Unit,
+) {
     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.option_time_limit), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TIME_LIMITS.forEach { limit ->
+            values.forEach { value ->
                 FilterChip(
-                    selected = limit == minutes,
-                    onClick = { onChange(limit) },
-                    label = {
-                        Text(
-                            if (limit == 0) {
-                                stringResource(R.string.time_limit_off)
-                            } else {
-                                stringResource(R.string.time_limit_minutes, limit)
-                            },
-                        )
-                    },
+                    selected = value == selected,
+                    onClick = { onChange(value) },
+                    label = { Text(if (value == 0) stringResource(off) else stringResource(label, value)) },
                 )
             }
         }
-        Text(stringResource(R.string.time_limit_hint), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(hint), style = MaterialTheme.typography.bodySmall)
     }
 }
 
 private val TIME_LIMITS = listOf(0, 10, 15, 20, 30, 45, 60)
+private val SLIDESHOW_SECONDS = listOf(0, 3, 5, 10, 20)
 
 @Composable
 private fun InfoCard(title: Int, content: @Composable () -> Unit) {

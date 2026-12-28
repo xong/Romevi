@@ -76,4 +76,9 @@ class ExitGesture(
             else -> null
         }
     }
+
+    companion object {
+        /** Größe der Eckbereiche, höchstens ein Drittel der kürzeren Bildschirmseite. */
+        const val CORNER_DP = 120
+    }
 }

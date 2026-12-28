@@ -1,53 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Englisch ist der Rückfall für alle Sprachen ohne eigene Übersetzung. Deutsch: values-de. -->
 <resources>
-    <string name="app_name">Romevi</string>
+    <string name="app_name" translatable="false">Romevi</string>
 
-    <!-- Startseite für Eltern -->
-    <string name="permission_title">Zugriff auf Fotos und Videos</string>
-    <string name="permission_text">Romevi zeigt deine Bilder und Videos nur an. Die App hat weder Schreibrechte noch Internetzugang und kann deshalb nichts löschen, ändern oder verschicken.</string>
-    <string name="permission_grant">Zugriff erlauben</string>
-    <string name="permission_partial">Romevi sieht nur die Medien, die du ausgewählt hast.</string>
-    <string name="permission_partial_change">Auswahl ändern</string>
-    <string name="albums_title">Welche Alben darf dein Kind sehen?</string>
-    <string name="albums_all">Alle</string>
-    <string name="albums_none">Keine</string>
-    <string name="albums_empty">Keine Fotos oder Videos gefunden.</string>
-    <string name="album_unnamed">Ohne Namen</string>
-    <string name="options_title">Einstellungen</string>
-    <string name="option_photos">Fotos zeigen</string>
-    <string name="option_videos">Videos zeigen</string>
-    <string name="option_shuffle">Zufällige Reihenfolge</string>
-    <string name="option_autoplay">Videos automatisch starten</string>
-    <string name="option_volume">Lautstärketasten sperren</string>
-    <string name="option_dnd">„Nicht stören“ einschalten</string>
-    <string name="option_dnd_hint">Anrufe und Benachrichtigungen bleiben während der Kinderansicht stumm und unsichtbar. Dein Wecker klingelt trotzdem. Beim ersten Einschalten fragt Android nach einer Erlaubnis für Romevi.</string>
-    <string name="option_max_volume">Höchste Lautstärke: %d %%</string>
-    <string name="option_max_volume_off">Höchste Lautstärke: keine Obergrenze</string>
-    <string name="option_time_limit">Zeitlimit</string>
-    <string name="time_limit_off">Aus</string>
+    <string name="permission_title">Access to photos and videos</string>
+    <string name="permission_text">Romevi only displays your pictures and videos. The app has neither write permission nor internet access, so it cannot delete, change or send anything.</string>
+    <string name="permission_grant">Allow access</string>
+    <string name="permission_partial">Romevi only sees the media you have selected.</string>
+    <string name="permission_partial_change">Change selection</string>
+    <string name="albums_title">Which albums may your child see?</string>
+    <string name="albums_all">All</string>
+    <string name="albums_none">None</string>
+    <string name="albums_empty">No photos or videos found.</string>
+    <string name="album_unnamed">Untitled</string>
+    <string name="options_title">Settings</string>
+    <string name="option_photos">Show photos</string>
+    <string name="option_videos">Show videos</string>
+    <string name="option_shuffle">Random order</string>
+    <string name="option_autoplay">Start videos automatically</string>
+    <string name="option_volume">Lock volume buttons</string>
+    <string name="option_dnd">Turn on Do Not Disturb</string>
+    <string name="option_dnd_hint">Calls and notifications stay silent and hidden while your child is watching. Your alarm still rings. The first time, Android asks you to grant Romevi permission.</string>
+    <string name="option_max_volume">Maximum volume: %d%%</string>
+    <string name="option_max_volume_off">Maximum volume: no limit</string>
+    <string name="option_time_limit">Time limit</string>
+    <string name="time_limit_off">Off</string>
     <string name="time_limit_minutes">%d min</string>
-    <string name="time_limit_hint">Danach erscheint ein Schlussbild. Die App bleibt gesperrt, bis du sie mit der Ecken-Geste beendest.</string>
-    <string name="pin_title">Einmalig einrichten: PIN beim Lösen</string>
-    <string name="pin_text">Android hat eine eigene Geste, um die Sperre zu lösen. Damit das Handy dabei gesperrt wird, schalte in den Android-Sicherheitseinstellungen unter „App-Anpinnen“ (Samsung: „Fenster anheften“) die Option „Vor dem Lösen nach PIN fragen“ ein.</string>
-    <string name="pin_button">Sicherheitseinstellungen öffnen</string>
-    <string name="exit_title">So beendest du die Kinderansicht</string>
-    <string name="exit_step_1">1. Lege je einen Finger in zwei gegenüberliegende Ecken und halte sie 2 Sekunden, bis das Handy vibriert.</string>
-    <string name="exit_step_2">2. Halte danach die beiden anderen Ecken 2 Sekunden.</string>
-    <string name="start">Kinderansicht starten</string>
+    <string name="time_limit_hint">A closing screen appears afterwards. The app stays locked until you exit with the corner gesture.</string>
+    <string name="pin_title">Set up once: PIN when unpinning</string>
+    <string name="pin_text">Android has its own gesture to unpin an app. To make sure the phone locks when that happens, open Android\'s security settings, go to “App pinning” (Samsung: “Pin app”) and turn on “Ask for PIN before unpinning”.</string>
+    <string name="pin_button">Open security settings</string>
+    <string name="exit_title">How to leave kid mode</string>
+    <string name="exit_step_1">1. Place one finger in each of two opposite corners and hold for 2 seconds until the phone vibrates.</string>
+    <string name="exit_step_2">2. Then hold the other two corners for 2 seconds.</string>
+    <string name="start">Start kid mode</string>
     <plurals name="start_count">
-        <item quantity="one">%d Datei ausgewählt</item>
-        <item quantity="other">%d Dateien ausgewählt</item>
+        <item quantity="one">%d file selected</item>
+        <item quantity="other">%d files selected</item>
     </plurals>
-    <string name="start_hint">Wähle mindestens ein Album aus.</string>
-    <string name="dialog_start">Verstanden, starten</string>
-    <string name="dialog_cancel">Abbrechen</string>
+    <string name="start_hint">Select at least one album.</string>
+    <string name="dialog_start">Got it, start</string>
+    <string name="dialog_cancel">Cancel</string>
 
     <!-- Kinderansicht -->
-    <string name="lock_title">Noch nicht gesperrt</string>
-    <string name="lock_text">Bestätige die Android-Abfrage zum Anpinnen der App. Erst dann erscheinen die Bilder. Beim ersten Mal erklärt Android danach noch den Vollbildmodus. Bestätige auch diesen Hinweis, bevor du das Handy weitergibst.</string>
-    <string name="lock_button">Jetzt sperren</string>
-    <string name="lock_back">Zurück zur Auswahl</string>
-    <string name="kid_empty">Keine Bilder gefunden. Beende die Ansicht mit der Ecken-Geste.</string>
-    <string name="time_over">Schluss für jetzt.\nGib das Handy zurück!</string>
-    <string name="play">Abspielen</string>
+    <string name="lock_title">Not locked yet</string>
+    <string name="lock_text">Confirm Android\'s request to pin the app. The pictures only appear after that. The first time, Android also explains full screen mode. Confirm that message too before you hand over the phone.</string>
+    <string name="lock_button">Lock now</string>
+    <string name="lock_back">Back to selection</string>
+    <string name="kid_empty">No pictures found. Use the corner gesture to leave.</string>
+    <string name="time_over">That\'s it for now.\nTime to give the phone back!</string>
+    <string name="play">Play</string>
+
+    <!-- Profile -->
+    <string name="profiles_title">Who is watching?</string>
+    <string name="profile_default">My child</string>
+    <string name="profile_add">+ Child</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_new">New profile</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_delete">Delete profile</string>
+    <string name="profiles_hint">Each child has their own albums and settings.</string>
+
+    <!-- Diashow und Zoom -->
+    <string name="option_slideshow">Automatic slideshow</string>
+    <string name="slideshow_off">Off</string>
+    <string name="slideshow_seconds">%d s</string>
+    <string name="slideshow_hint">How long each photo stays. Videos play to the end. After the last picture it starts over. The screen stays on.</string>
+    <string name="option_zoom">Zoom with two fingers</string>
+    <string name="option_zoom_hint">The photo springs back on release, so swiping always works.</string>
+
+    <!-- Ersteinrichtung -->
+    <string name="setup_step">Step %1$d of %2$d</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_later">Later</string>
+    <string name="setup_done">Done</string>
+    <string name="setup_again">Repeat setup</string>
+    <string name="setup_dnd_title">Quiet during kid mode</string>
+    <string name="setup_dnd_text">Romevi can turn on Do Not Disturb while your child is watching, so no calls or notifications interrupt. Android asks for your permission.</string>
+    <string name="setup_dnd_button">Open permission</string>
+    <string name="setup_dnd_ok">Permission granted.</string>
+    <string name="setup_gesture_title">Practise leaving</string>
+    <string name="setup_gesture_text">This is how you leave kid mode later. Hold two fingers on the two dots.</string>
+    <string name="setup_gesture_second">Very good. Now hold the other two corners.</string>
+    <string name="setup_gesture_ok">Done! That is exactly how you leave kid mode.</string>
+
+    <!-- Freiwillige Unterstützung -->
+    <string name="support_title">Support Romevi</string>
+    <string name="support_text">Romevi is free and has no ads. If you like, you can voluntarily support its development with any amount. Nothing in the app changes. This is not a tax-deductible donation.</string>
+    <string name="support_button">Open support page</string>
 </resources>
