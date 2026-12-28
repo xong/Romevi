@@ -287,7 +287,9 @@ class KidModeTest {
     /** Die geräteweit gültige Regel. Ab Android 15 liefert die API einer App nur noch deren eigene. */
     private fun systemPolicy(): String {
         val line = device.executeShellCommand("dumpsys notification").lines().find { "mConsolidatedPolicy=" in it }
-        return checkNotNull(line) { "Regel für „Nicht stören“ nicht gefunden" }.trim()
+        // SCREEN_ON ergänzt Android beim Neuberechnen selbst, sobald PEEK gesetzt ist (ZenModeConfig).
+        return checkNotNull(line) { "Regel für „Nicht stören“ nicht gefunden" }
+            .trim().replace("SUPPRESSED_EFFECT_SCREEN_ON,", "")
     }
 
     private fun assertVolumeLocked() {
