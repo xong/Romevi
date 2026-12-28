@@ -1,13 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Logo: Schloss, dessen Körper ein Foto mit Play-Zeichen ist. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFF6E0"
-        android:pathData="M34,38h40a5,5 0,0 1,5 5v22a5,5 0,0 1,-5 5h-40a5,5 0,0 1,-5 -5v-22a5,5 0,0 1,5 -5z" />
-    <path
-        android:fillColor="#FFF2A63B"
-        android:pathData="M47,44v20l17,-10z" />
+    <!-- Gezeichnet im 100er-Raster des sichtbaren Bereichs (72 von 108 dp). -->
+    <group
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:strokeColor="#FFF2A63B"
+            android:strokeWidth="9"
+            android:strokeLineJoin="round"
+            android:pathData="M34,46V33a16,16 0,0 1,32 0V46" />
+        <path
+            android:fillColor="#FFFFF6E0"
+            android:pathData="M29,42h42a10,10 0,0 1,10 10v23a10,10 0,0 1,-10 10h-42a10,10 0,0 1,-10 -10v-23a10,10 0,0 1,10 -10z" />
+        <group>
+            <clip-path android:pathData="M30.5,47.5h39a6,6 0,0 1,6 6v20a6,6 0,0 1,-6 6h-39a6,6 0,0 1,-6 -6v-20a6,6 0,0 1,6 -6z" />
+            <path
+                android:fillColor="#FF8CCBE0"
+                android:pathData="M30.5,47.5h39a6,6 0,0 1,6 6v20a6,6 0,0 1,-6 6h-39a6,6 0,0 1,-6 -6v-20a6,6 0,0 1,6 -6z" />
+            <path
+                android:fillColor="#FFE8674A"
+                android:pathData="M64.5,54.5a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z" />
+            <path
+                android:fillColor="#FF5FA37F"
+                android:pathData="M39.8,82.7a25.5,15.4 0,1 0,51 0a25.5,15.4 0,1 0,-51 0z" />
+            <path
+                android:fillColor="#FF2F6B4F"
+                android:pathData="M11.75,82.7a25.5,20.8 0,1 0,51 0a25.5,20.8 0,1 0,-51 0z" />
+        </group>
+        <path
+            android:fillColor="#FFFFF6E0"
+            android:pathData="M38.5,63.5a11.5,11.5 0,1 0,23 0a11.5,11.5 0,1 0,-23 0z" />
+        <path
+            android:fillColor="#FFE8674A"
+            android:strokeColor="#FFE8674A"
+            android:strokeWidth="2.4"
+            android:strokeLineJoin="round"
+            android:pathData="M46,58L55.9,63.5L46,69z" />
+    </group>
 </vector>
