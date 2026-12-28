@@ -64,8 +64,10 @@ class KidActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             val seed = intent.getLongExtra(EXTRA_SEED, 0).takeIf { settings.shuffle }
+            val selection = SelectionStore(this@KidActivity).load()
             items = MediaRepository(this@KidActivity)
                 .load(settings.photos, settings.videos)
+                .allowedBy(selection, settings.onlyFavorites)
                 .forKid(settings.albums, seed)
         }
         // Android meldet Änderungen am Pin-Status nur an Geräteverwaltungs-Apps, daher regelmäßig abfragen.

@@ -9,6 +9,7 @@ data class Settings(
     val videos: Boolean = true,
     val shuffle: Boolean = false,
     val autoplay: Boolean = true,
+    val onlyFavorites: Boolean = false,
     val lockVolume: Boolean = true,
     /** Wirkt nur, wenn Android der App den Zugriff auf „Nicht stören“ erlaubt. */
     val doNotDisturb: Boolean = true,
@@ -31,6 +32,7 @@ class SettingsStore(context: Context) {
             videos = prefs.getBoolean("videos", default.videos),
             shuffle = prefs.getBoolean("shuffle", default.shuffle),
             autoplay = prefs.getBoolean("autoplay", default.autoplay),
+            onlyFavorites = prefs.getBoolean("onlyFavorites", default.onlyFavorites),
             lockVolume = prefs.getBoolean("lockVolume", default.lockVolume),
             doNotDisturb = prefs.getBoolean("doNotDisturb", default.doNotDisturb),
             timeLimitMinutes = prefs.getInt("timeLimitMinutes", default.timeLimitMinutes),
@@ -45,6 +47,7 @@ class SettingsStore(context: Context) {
         putBoolean("videos", settings.videos)
         putBoolean("shuffle", settings.shuffle)
         putBoolean("autoplay", settings.autoplay)
+        putBoolean("onlyFavorites", settings.onlyFavorites)
         putBoolean("lockVolume", settings.lockVolume)
         putBoolean("doNotDisturb", settings.doNotDisturb)
         putInt("timeLimitMinutes", settings.timeLimitMinutes)

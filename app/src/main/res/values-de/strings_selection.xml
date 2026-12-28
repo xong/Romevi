@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_open">Einzelne Bilder auswählen</string>
+    <string name="selection_open_hint">Blende Bilder und Videos aus, die dein Kind nicht sehen soll, oder markiere Favoriten.</string>
+    <string name="selection_title">Einzelne Bilder</string>
+    <string name="selection_mode_hide">Ausblenden</string>
+    <string name="selection_mode_favorite">Favoriten</string>
+    <string name="selection_hint_hide">Tippe auf ein Bild, um es in der Kinderansicht auszublenden. Noch ein Tipp zeigt es wieder. Gelöscht wird nichts.</string>
+    <string name="selection_hint_favorite">Tippe auf ein Bild, um es als Favorit zu markieren oder die Markierung zu entfernen.</string>
+    <string name="selection_photo">Foto</string>
+    <string name="selection_video">Video</string>
+    <string name="selection_is_hidden">Ausgeblendet</string>
+    <string name="selection_is_favorite">Favorit</string>
+    <string name="selection_done">Fertig</string>
+    <string name="selection_nothing_left">Es bleibt nichts übrig. Prüfe ausgeblendete Bilder und Favoriten.</string>
+    <string name="option_only_favorites">Nur Favoriten zeigen</string>
+</resources>

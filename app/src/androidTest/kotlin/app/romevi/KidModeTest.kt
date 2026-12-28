@@ -56,6 +56,7 @@ class KidModeTest {
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
         SettingsStore(context).save(Settings())
+        SelectionStore(context).save(Selection())
         val permissions = if (Build.VERSION.SDK_INT >= 33) {
             listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
         } else {
@@ -188,6 +189,44 @@ class KidModeTest {
     }
 
     @Test
+    fun hiddenItemsAndFavoritesLimitTheShow() {
+        openParents()
+        waitForCount(3)
+        openSelection()
+        val items = device.wait(Until.findObjects(By.res("selection_item")), TIMEOUT)
+        assertEquals(3, items.size)
+        items[0].click() // Bild 1 ausblenden
+        waitFor("mode_favorite").click()
+        val again = device.findObjects(By.res("selection_item"))
+        again[0].click() // Favorit, aber ausgeblendet
+        again[2].click() // Bild 2
+        SystemClock.sleep(1_000)
+        screenshot("10-einzelbilder")
+        waitFor("selection_done").click()
+        waitForCount(2)
+
+        val option = By.text(context.getString(R.string.option_only_favorites))
+        device.findObject(By.res("parent_list")).scrollUntil(Direction.DOWN, Until.findObject(option)).click()
+        waitForCount(1)
+        screenshot("11-nur-favoriten")
+
+        startKidMode()
+        device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_ok_button")), TIMEOUT).click()
+        waitFor("page_0")
+        device.wait(Until.findObject(By.text("Got it")), 5_000)?.click()
+        SystemClock.sleep(3_000)
+        screenshot("12-favorit")
+        swipeLeft()
+        SystemClock.sleep(1_500)
+        assertNotNull("Es darf nur ein Bild geben", find("page_0"))
+        assertNull(find("page_1"))
+        hold(falling = true)
+        hold(falling = false)
+        waitFor("start")
+        assertFalse(isPinned())
+    }
+
+    @Test
     fun declinedPinningShowsNothing() {
         openKidMode()
         val decline = device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_cancel_button")), TIMEOUT)
@@ -208,16 +247,35 @@ class KidModeTest {
         assertFalse(requested.toString(), Manifest.permission.INTERNET in requested)
     }
 
-    private fun openKidMode() {
+    private fun openSelection() {
+        device.findObject(By.res("parent_list"))
+            .scrollUntil(Direction.DOWN, Until.findObject(By.res("choose_items"))).click()
+        waitFor("selection_grid")
+    }
+
+    private fun waitForCount(count: Int) {
+        val text = context.resources.getQuantityString(R.plurals.start_count, count, count)
+        assertNotNull("Erwartet: $text", device.wait(Until.findObject(By.text(text)), TIMEOUT))
+    }
+
+    private fun openParents() {
         context.startActivity(
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
         waitFor("album_$ALBUM").click()
         SystemClock.sleep(1_000)
+    }
+
+    private fun openKidMode() {
+        openParents()
         screenshot("1-eltern")
         device.findObject(By.res("parent_list")).scroll(Direction.DOWN, 0.8f)
         screenshot("1b-einstellungen")
+        startKidMode()
+    }
+
+    private fun startKidMode() {
         waitFor("start").click()
         val start = waitFor("dialog_start")
         screenshot("2-erklaerung")
