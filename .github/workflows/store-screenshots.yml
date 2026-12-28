@@ -44,11 +44,3 @@ jobs:
         with:
           name: store-screenshots
           path: app/build/outputs/connected_android_test_additional_output
-      # Vorübergehend: Bilder auch ins Log schreiben.
-      - name: Bilder ins Log
-        if: always()
-        run: |
-          find app/build/outputs/connected_android_test_additional_output -name '*.png' | while read -r f; do
-            convert "$f" -quality 93 /tmp/b.jpg 2>/dev/null || (sudo apt-get install -qq -y imagemagick >/dev/null && convert "$f" -quality 93 /tmp/b.jpg)
-            echo "BILD $(basename "$f")"; base64 -w 4000 /tmp/b.jpg; echo "ENDE"
-          done
