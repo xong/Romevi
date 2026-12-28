@@ -123,7 +123,10 @@ class StoreScreenshots {
     )
 
     private fun waitFor(tag: String) =
-        checkNotNull(device.wait(Until.findObject(By.res(tag)), TIMEOUT)) { "$tag fehlt" }
+        checkNotNull(device.wait(Until.findObject(By.res(tag)), TIMEOUT)) {
+            val texts = device.findObjects(By.textContains("")).mapNotNull { it.text }
+            "$tag fehlt. Zu sehen ist ${device.currentPackageName}: $texts\n${shell("logcat -b crash -d -t 40")}"
+        }
 
     private fun shell(command: String) = device.executeShellCommand(command)
 
