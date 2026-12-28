@@ -34,6 +34,10 @@ class StoreScreenshots {
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
     private val inserted = mutableListOf<Uri>()
+    private val shots = File(context.cacheDir, "store").apply {
+        deleteRecursively()
+        mkdirs()
+    }
 
     @Before
     fun prepare() {
@@ -64,24 +68,25 @@ class StoreScreenshots {
     }
 
     @Test
-    fun german() = shoot(
-        "de-DE", "Emma", "Ben",
-        listOf("Urlaub" to listOf("tent", "balloon", "beach"), "Geburtstag" to listOf("cake"), "Winter" to listOf("snowman"), "Zoo" to listOf("duck", "penguin", "lion")),
-    )
+    fun germanAndEnglish() {
+        val zoo = "Zoo" to listOf("duck", "penguin", "lion")
+        val winter = "Winter" to listOf("snowman")
+        val holiday = listOf("tent", "balloon", "beach")
+        shoot("de-DE", listOf("Urlaub" to holiday, "Geburtstag" to listOf("cake"), winter, zoo))
+        shoot("en-US", listOf("Vacation" to holiday, "Birthday" to listOf("cake"), winter, zoo))
 
-    @Test
-    fun english() = shoot(
-        "en-US", "Emma", "Ben",
-        listOf("Vacation" to listOf("tent", "balloon", "beach"), "Birthday" to listOf("cake"), "Winter" to listOf("snowman"), "Zoo" to listOf("duck", "penguin", "lion")),
-    )
+        // Erst jetzt ablegen: Der Zielordner erscheint sonst als eigenes Album in den Bildern.
+        val target = File(checkNotNull(arguments.getString("additionalTestOutputDir")))
+        shots.listFiles().orEmpty().forEach { it.copyTo(File(target, it.name), overwrite = true) }
+    }
 
-    private fun shoot(locale: String, child: String, sibling: String, albums: List<Pair<String, List<String>>>) {
+    private fun shoot(locale: String, albums: List<Pair<String, List<String>>>) {
         shell("cmd locale set-app-locales ${context.packageName} --locales $locale")
         albums.forEach { (album, pictures) -> pictures.forEach { insert(album, it) } }
         val app = AppStore(context)
         app.profiles().drop(1).forEach { app.deleteProfile(it.id) }
-        app.rename(Profile.FIRST_ID, child)
-        app.addProfile(sibling)
+        app.rename(Profile.FIRST_ID, "Emma")
+        app.addProfile("Ben")
         app.activeProfile = Profile.FIRST_ID
         app.gestureExplained = true
         SelectionStore(context).save(Selection())
@@ -98,6 +103,7 @@ class StoreScreenshots {
         screenshot(locale, "2-alben")
         device.findObject(By.res("parent_list")).scrollUntil(Direction.DOWN, Until.findObject(By.res("choose_items")))
         repeat(2) { device.findObject(By.res("parent_list")).scroll(Direction.DOWN, 0.6f) }
+        device.findObject(By.res("parent_list")).scroll(Direction.DOWN, 0.4f) // bis das Zeitlimit zu sehen ist
         screenshot(locale, "4-einstellungen")
 
         waitFor("start").click()
@@ -134,8 +140,7 @@ class StoreScreenshots {
 
     private fun screenshot(locale: String, name: String) {
         SystemClock.sleep(2_000)
-        val dir = checkNotNull(arguments.getString("additionalTestOutputDir"))
-        device.takeScreenshot(File(dir, "store-$locale-$name.png"), 1f, 100)
+        device.takeScreenshot(File(shots, "store-$locale-$name.png"), 1f, 100)
     }
 
     /** Zwei Finger 2,4 s in gegenüberliegende Ecken legen. */
