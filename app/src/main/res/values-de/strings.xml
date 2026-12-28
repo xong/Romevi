@@ -79,7 +79,7 @@
     <string name="setup_dnd_button">Erlaubnis öffnen</string>
     <string name="setup_dnd_ok">Erlaubnis ist erteilt.</string>
     <string name="setup_gesture_title">Übe das Beenden</string>
-    <string name="setup_gesture_text">So kommst du später aus der Kinderansicht. Halte zwei Finger auf die beiden Punkte.</string>
+    <string name="setup_gesture_text">So kommst du später aus der Kinderansicht. Falls Android zuerst einen Vollbild-Hinweis zeigt, bestätige ihn. Halte dann zwei Finger auf die beiden Punkte.</string>
     <string name="setup_gesture_second">Sehr gut. Jetzt die beiden anderen Ecken halten.</string>
     <string name="setup_gesture_ok">Geschafft! Genau so beendest du die Kinderansicht.</string>
 

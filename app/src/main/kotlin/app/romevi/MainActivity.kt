@@ -36,15 +36,18 @@ data class ParentState(
     val activeProfile: String = Profile.FIRST_ID,
     val gestureExplained: Boolean = false,
     val setupDone: Boolean = false,
+    val selection: Selection = Selection(),
 ) {
     val selectedCount: Int
-        get() = albums.orEmpty().filter { it.id in settings.albums }.sumOf { it.items.size }
+        get() = albums.orEmpty().filter { it.id in settings.albums }
+            .sumOf { album -> album.items.count { selection.allows(it.key, settings.onlyFavorites) } }
 }
 
 class ParentViewModel(application: Application) : AndroidViewModel(application) {
     private val app = AppStore(application)
     private val repository = MediaRepository(application)
     private val guard = DeviceGuard(application)
+    private val selectionStore = SelectionStore(application)
     private var loading: Job? = null
 
     private val _state = MutableStateFlow(
@@ -74,7 +77,7 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
     /** Bei jeder Rückkehr zur Startseite, auch aus den Android-Einstellungen. */
     fun onReturn(access: Access) {
         guard.restore() // Falls die Kinderansicht nicht regulär beendet wurde.
-        _state.update { it.copy(canUseDoNotDisturb = guard.canUseDoNotDisturb) }
+        _state.update { it.copy(canUseDoNotDisturb = guard.canUseDoNotDisturb, selection = selectionStore.load()) }
         refresh(access)
     }
 
@@ -154,6 +157,12 @@ class MainActivity : ComponentActivity() {
                     onSupport = { open(Intent(Intent.ACTION_VIEW, SUPPORT_URL.toUri())) },
                     onGestureExplained = viewModel::onGestureExplained,
                     onSetupDone = viewModel::setSetupDone,
+                    onChooseItems = {
+                        val settings = viewModel.state.value.settings
+                        startActivity(
+                            SelectionActivity.intent(this, settings.albums, settings.photos, settings.videos),
+                        )
+                    },
                     onStart = { startActivity(KidActivity.intent(this)) },
                 )
             }

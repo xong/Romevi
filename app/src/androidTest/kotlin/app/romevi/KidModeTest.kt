@@ -56,7 +56,13 @@ class KidModeTest {
         device.executeShellCommand("settings put global hide_error_dialogs 1")
         device.wakeUp()
         device.executeShellCommand("wm dismiss-keyguard")
+        val app = AppStore(context)
+        app.profiles().drop(1).forEach { app.deleteProfile(it.id) }
+        app.activeProfile = Profile.FIRST_ID
+        app.setupDone = true
+        app.gestureExplained = false
         SettingsStore(context).save(Settings())
+        SelectionStore(context).save(Selection())
         val permissions = if (Build.VERSION.SDK_INT >= 33) {
             listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
         } else {
@@ -120,6 +126,7 @@ class KidModeTest {
         SystemClock.sleep(1_000)
         assertEquals(limit, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
         assertVolumeLocked()
+        assertZoomSpringsBack()
 
         swipeLeft()
         waitFor("page_1")
@@ -190,6 +197,96 @@ class KidModeTest {
     }
 
     @Test
+    fun hiddenItemsAndFavoritesLimitTheShow() {
+        openParents()
+        waitForCount(3)
+        openSelection()
+        val items = device.wait(Until.findObjects(By.res("selection_item")), TIMEOUT)
+        assertEquals(3, items.size)
+        items[0].click() // Bild 1 ausblenden
+        waitFor("mode_favorite").click()
+        val again = device.findObjects(By.res("selection_item"))
+        again[0].click() // Favorit, aber ausgeblendet
+        again[2].click() // Bild 2
+        SystemClock.sleep(1_000)
+        screenshot("10-einzelbilder")
+        waitFor("selection_done").click()
+        waitForCount(2)
+
+        val option = By.text(context.getString(R.string.option_only_favorites))
+        device.findObject(By.res("parent_list")).scrollUntil(Direction.DOWN, Until.findObject(option)).click()
+        waitForCount(1)
+        screenshot("11-nur-favoriten")
+
+        startKidMode()
+        device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_ok_button")), TIMEOUT).click()
+        waitFor("page_0")
+        device.wait(Until.findObject(By.text("Got it")), 5_000)?.click()
+        SystemClock.sleep(3_000)
+        screenshot("12-favorit")
+        swipeLeft()
+        SystemClock.sleep(1_500)
+        assertNotNull("Es darf nur ein Bild geben", find("page_0"))
+        assertNull(find("page_1"))
+        hold(falling = true)
+        hold(falling = false)
+        waitFor("start")
+        assertFalse(isPinned())
+    }
+
+    @Test
+    fun setupTeachesExitGesture() {
+        AppStore(context).setupDone = false
+        openMain()
+        waitFor("setup_gesture")
+        device.wait(Until.findObject(By.text("Got it")), 5_000)?.click()
+        SystemClock.sleep(1_000)
+        screenshot("13-einrichtung-geste")
+        hold(falling = true)
+        hold(falling = false)
+        waitFor("setup_gesture_ok")
+        waitFor("setup_next").click()
+        waitFor("setup_1")
+        screenshot("14-einrichtung-pin")
+        waitFor("setup_next").click()
+        waitFor("setup_2")
+        waitFor("setup_next").click()
+        waitFor("album_$ALBUM")
+        assertTrue(AppStore(context).setupDone)
+        assertTrue(AppStore(context).gestureExplained)
+    }
+
+    @Test
+    fun profilesKeepTheirOwnAlbums() {
+        openParents()
+        waitForCount(3)
+        waitFor("profile_add").click()
+        waitFor("profile_name").text = "Ben"
+        waitFor("profile_save").click()
+        waitFor("profile_Ben")
+        val hint = By.text(context.getString(R.string.start_hint))
+        assertNotNull("Neues Profil muss leer beginnen", device.wait(Until.findObject(hint), TIMEOUT))
+        screenshot("15-profile")
+        waitFor("profile_").click()
+        waitForCount(3)
+    }
+
+    @Test
+    fun slideshowRunsThroughAndStartsOver() {
+        SettingsStore(context).save(Settings(slideshowSeconds = 3))
+        openKidMode()
+        device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_ok_button")), TIMEOUT).click()
+        device.wait(Until.findObject(By.text("Got it")), 5_000)?.click()
+        // Drei Medien: Seite 3 ist wieder das erste Bild. Dazwischen lief das Video bis zum Ende.
+        assertNotNull("Diashow läuft nicht durch", device.wait(Until.findObject(By.res("page_3")), 60_000))
+        assertTrue(isPinned())
+        hold(falling = true)
+        hold(falling = false)
+        waitFor("start")
+        assertFalse(isPinned())
+    }
+
+    @Test
     fun declinedPinningShowsNothing() {
         openKidMode()
         val decline = device.wait(Until.findObject(By.res("com.android.systemui", "screen_pinning_cancel_button")), TIMEOUT)
@@ -210,20 +307,62 @@ class KidModeTest {
         assertFalse(requested.toString(), Manifest.permission.INTERNET in requested)
     }
 
-    private fun openKidMode() {
-        context.startActivity(
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-        )
+    private fun openSelection() {
+        device.findObject(By.res("parent_list"))
+            .scrollUntil(Direction.DOWN, Until.findObject(By.res("choose_items"))).click()
+        waitFor("selection_grid")
+    }
+
+    private fun waitForCount(count: Int) {
+        val text = context.resources.getQuantityString(R.plurals.start_count, count, count)
+        assertNotNull("Erwartet: $text", device.wait(Until.findObject(By.text(text)), TIMEOUT))
+    }
+
+    private fun openMain() = context.startActivity(
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+    )
+
+    private fun openParents() {
+        openMain()
         waitFor("album_$ALBUM").click()
         SystemClock.sleep(1_000)
+    }
+
+    private fun openKidMode() {
+        openParents()
         screenshot("1-eltern")
         device.findObject(By.res("parent_list")).scroll(Direction.DOWN, 0.8f)
         screenshot("1b-einstellungen")
+        startKidMode()
+    }
+
+    private fun startKidMode() {
         waitFor("start").click()
         val start = waitFor("dialog_start")
         screenshot("2-erklaerung")
         start.click()
+    }
+
+    /** Das Foto füllt nur die Mitte. Vergrößert reicht es bis in den schwarzen Rand darüber. */
+    private fun assertZoomSpringsBack() {
+        fun isBlackAbove(): Boolean {
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            return shot.getPixel(shot.width / 2, shot.height / 5) == Color.BLACK
+        }
+        assertTrue("Rand ist nicht schwarz", isBlackAbove())
+        val y = device.displayHeight / 2f
+        val center = device.displayWidth / 2f
+        var zoomed = false
+        twoFingers(listOf(center - 60 to y, center + 60 to y)) { move ->
+            for (step in 1..10) move(listOf(center - 60 - step * 35 to y, center + 60 + step * 35 to y))
+            SystemClock.sleep(500)
+            zoomed = !isBlackAbove()
+        }
+        assertTrue("Zoom vergrößert nicht", zoomed)
+        SystemClock.sleep(1_500)
+        assertTrue("Zoom springt nicht zurück", isBlackAbove())
+        assertNotNull(find("page_0"))
     }
 
     /** Zwei Finger 2,4 s in gegenüberliegende Ecken legen. */
@@ -236,6 +375,14 @@ class KidModeTest {
         } else {
             listOf(inset to h - inset, w - inset to inset)
         }
+        twoFingers(points) { SystemClock.sleep(2_400) }
+    }
+
+    /** Legt zwei Finger auf, führt [whileDown] aus und hebt sie wieder ab. */
+    private fun twoFingers(
+        points: List<Pair<Float, Float>>,
+        whileDown: (move: (List<Pair<Float, Float>>) -> Unit) -> Unit,
+    ) {
         val properties = Array(2) { PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
         val coords = Array(2) {
             PointerCoords().apply { x = points[it].first; y = points[it].second; pressure = 1f; size = 1f }
@@ -254,7 +401,10 @@ class KidModeTest {
         val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
         send(MotionEvent.ACTION_DOWN, 1)
         send(MotionEvent.ACTION_POINTER_DOWN or second, 2)
-        SystemClock.sleep(2_400)
+        whileDown { moved ->
+            moved.forEachIndexed { i, (x, y) -> coords[i].x = x; coords[i].y = y }
+            send(MotionEvent.ACTION_MOVE, 2)
+        }
         send(MotionEvent.ACTION_POINTER_UP or second, 2)
         send(MotionEvent.ACTION_UP, 1)
     }

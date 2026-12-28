@@ -81,7 +81,7 @@
     <string name="setup_dnd_button">Open permission</string>
     <string name="setup_dnd_ok">Permission granted.</string>
     <string name="setup_gesture_title">Practise leaving</string>
-    <string name="setup_gesture_text">This is how you leave kid mode later. Hold two fingers on the two dots.</string>
+    <string name="setup_gesture_text">This is how you leave kid mode later. If Android first shows a full screen message, confirm it. Then hold two fingers on the two dots.</string>
     <string name="setup_gesture_second">Very good. Now hold the other two corners.</string>
     <string name="setup_gesture_ok">Done! That is exactly how you leave kid mode.</string>
 

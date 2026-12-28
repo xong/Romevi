@@ -73,6 +73,7 @@ fun ParentScreen(
     onSupport: () -> Unit,
     onGestureExplained: () -> Unit,
     onSetupDone: (Boolean) -> Unit,
+    onChooseItems: () -> Unit,
     onStart: () -> Unit,
 ) {
     val state by stateFlow.collectAsStateWithLifecycle()
@@ -92,7 +93,7 @@ fun ParentScreen(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         bottomBar = {
             if (state.access != Access.NONE) {
-                StartBar(state.selectedCount) {
+                StartBar(state.selectedCount, albumsChosen = state.settings.albums.isNotEmpty()) {
                     if (state.gestureExplained) onStart() else explainGesture = true
                 }
             }
@@ -103,7 +104,7 @@ fun ParentScreen(
         } else {
             ParentContent(
                 state, padding, onRequestAccess, onChange, onOpenSecurity, onAllowDoNotDisturb,
-                profiles, onSupport, onRepeatSetup = { onSetupDone(false) },
+                profiles, onSupport, onRepeatSetup = { onSetupDone(false) }, onChooseItems = onChooseItems,
             )
         }
     }
@@ -144,7 +145,7 @@ private fun PermissionRequest(modifier: Modifier, onRequestAccess: () -> Unit) {
 }
 
 @Composable
-private fun StartBar(count: Int, onStart: () -> Unit) {
+private fun StartBar(count: Int, albumsChosen: Boolean, onStart: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
@@ -155,7 +156,7 @@ private fun StartBar(count: Int, onStart: () -> Unit) {
                 if (count > 0) {
                     pluralStringResource(R.plurals.start_count, count, count)
                 } else {
-                    stringResource(R.string.start_hint)
+                    stringResource(if (albumsChosen) R.string.selection_nothing_left else R.string.start_hint)
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -179,6 +180,7 @@ private fun ParentContent(
     profiles: ProfileActions,
     onSupport: () -> Unit,
     onRepeatSetup: () -> Unit,
+    onChooseItems: () -> Unit,
 ) {
     val settings = state.settings
     val albums = state.albums
@@ -219,11 +221,15 @@ private fun ParentContent(
                 }
             }
         }
+        fullWidth("selection") { SelectionSection(enabled = settings.albums.isNotEmpty(), onChooseItems) }
         fullWidth("options") {
             Column {
                 Text(stringResource(R.string.options_title), style = MaterialTheme.typography.titleLarge)
                 Option(R.string.option_photos, settings.photos) { onChange(settings.copy(photos = it)) }
                 Option(R.string.option_videos, settings.videos) { onChange(settings.copy(videos = it)) }
+                Option(R.string.option_only_favorites, settings.onlyFavorites) {
+                    onChange(settings.copy(onlyFavorites = it))
+                }
                 Option(R.string.option_shuffle, settings.shuffle) { onChange(settings.copy(shuffle = it)) }
                 Option(R.string.option_autoplay, settings.autoplay) { onChange(settings.copy(autoplay = it)) }
                 Option(
