@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Startseite für Eltern -->
+    <string name="permission_title">Zugriff auf Fotos und Videos</string>
+    <string name="permission_text">Romevi zeigt deine Bilder und Videos nur an. Die App hat weder Schreibrechte noch Internetzugang und kann deshalb nichts löschen, ändern oder verschicken.</string>
+    <string name="permission_grant">Zugriff erlauben</string>
+    <string name="permission_partial">Romevi sieht nur die Medien, die du ausgewählt hast.</string>
+    <string name="permission_partial_change">Auswahl ändern</string>
+    <string name="albums_title">Welche Alben darf dein Kind sehen?</string>
+    <string name="albums_all">Alle</string>
+    <string name="albums_none">Keine</string>
+    <string name="albums_empty">Keine Fotos oder Videos gefunden.</string>
+    <string name="album_unnamed">Ohne Namen</string>
+    <string name="options_title">Einstellungen</string>
+    <string name="option_photos">Fotos zeigen</string>
+    <string name="option_videos">Videos zeigen</string>
+    <string name="option_shuffle">Zufällige Reihenfolge</string>
+    <string name="option_autoplay">Videos automatisch starten</string>
+    <string name="option_volume">Lautstärketasten sperren</string>
+    <string name="option_dnd">„Nicht stören“ einschalten</string>
+    <string name="option_dnd_hint">Anrufe und Benachrichtigungen bleiben während der Kinderansicht stumm und unsichtbar. Dein Wecker klingelt trotzdem. Beim ersten Einschalten fragt Android nach einer Erlaubnis für Romevi.</string>
+    <string name="option_max_volume">Höchste Lautstärke: %d %%</string>
+    <string name="option_max_volume_off">Höchste Lautstärke: keine Obergrenze</string>
+    <string name="option_time_limit">Zeitlimit</string>
+    <string name="time_limit_off">Aus</string>
+    <string name="time_limit_minutes">%d min</string>
+    <string name="time_limit_hint">Danach erscheint ein Schlussbild. Die App bleibt gesperrt, bis du sie mit der Ecken-Geste beendest.</string>
+    <string name="pin_title">Einmalig einrichten: PIN beim Lösen</string>
+    <string name="pin_text">Android hat eine eigene Geste, um die Sperre zu lösen. Damit das Handy dabei gesperrt wird, schalte in den Android-Sicherheitseinstellungen unter „App-Anpinnen“ (Samsung: „Fenster anheften“) die Option „Vor dem Lösen nach PIN fragen“ ein.</string>
+    <string name="pin_button">Sicherheitseinstellungen öffnen</string>
+    <string name="exit_title">So beendest du die Kinderansicht</string>
+    <string name="exit_step_1">1. Lege je einen Finger in zwei gegenüberliegende Ecken und halte sie 2 Sekunden, bis das Handy vibriert.</string>
+    <string name="exit_step_2">2. Halte danach die beiden anderen Ecken 2 Sekunden.</string>
+    <string name="start">Kinderansicht starten</string>
+    <plurals name="start_count">
+        <item quantity="one">%d Datei ausgewählt</item>
+        <item quantity="other">%d Dateien ausgewählt</item>
+    </plurals>
+    <string name="start_hint">Wähle mindestens ein Album aus.</string>
+    <string name="dialog_start">Verstanden, starten</string>
+    <string name="dialog_cancel">Abbrechen</string>
+
+    <!-- Kinderansicht -->
+    <string name="lock_title">Noch nicht gesperrt</string>
+    <string name="lock_text">Bestätige die Android-Abfrage zum Anpinnen der App. Erst dann erscheinen die Bilder. Beim ersten Mal erklärt Android danach noch den Vollbildmodus. Bestätige auch diesen Hinweis, bevor du das Handy weitergibst.</string>
+    <string name="lock_button">Jetzt sperren</string>
+    <string name="lock_back">Zurück zur Auswahl</string>
+    <string name="kid_empty">Keine Bilder gefunden. Beende die Ansicht mit der Ecken-Geste.</string>
+    <string name="time_over">Schluss für jetzt.\nGib das Handy zurück!</string>
+    <string name="play">Abspielen</string>
+
+    <!-- Profile -->
+    <string name="profiles_title">Für wen?</string>
+    <string name="profile_default">Mein Kind</string>
+    <string name="profile_add">+ Kind</string>
+    <string name="profile_edit">Profil bearbeiten</string>
+    <string name="profile_new">Neues Profil</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_save">Speichern</string>
+    <string name="profile_delete">Profil löschen</string>
+    <string name="profiles_hint">Jedes Kind hat eigene Alben und Einstellungen.</string>
+
+    <!-- Diashow und Zoom -->
+    <string name="option_slideshow">Automatische Diashow</string>
+    <string name="slideshow_off">Aus</string>
+    <string name="slideshow_seconds">%d s</string>
+    <string name="slideshow_hint">So lange bleibt jedes Foto stehen. Videos laufen bis zum Ende. Nach dem letzten Bild geht es von vorn los. Der Bildschirm bleibt dabei an.</string>
+    <string name="option_zoom">Zoomen mit zwei Fingern</string>
+    <string name="option_zoom_hint">Beim Loslassen springt das Foto zurück, damit Wischen immer funktioniert.</string>
+
+    <!-- Ersteinrichtung -->
+    <string name="setup_step">Schritt %1$d von %2$d</string>
+    <string name="setup_next">Weiter</string>
+    <string name="setup_later">Später</string>
+    <string name="setup_done">Fertig</string>
+    <string name="setup_again">Einrichtung wiederholen</string>
+    <string name="setup_dnd_title">Ruhe während der Kinderansicht</string>
+    <string name="setup_dnd_text">Romevi kann „Nicht stören“ einschalten, solange dein Kind schaut. Dann stören keine Anrufe und Benachrichtigungen. Android fragt dafür nach einer Erlaubnis.</string>
+    <string name="setup_dnd_button">Erlaubnis öffnen</string>
+    <string name="setup_dnd_ok">Erlaubnis ist erteilt.</string>
+    <string name="setup_gesture_title">Übe das Beenden</string>
+    <string name="setup_gesture_text">So kommst du später aus der Kinderansicht. Falls Android zuerst einen Vollbild-Hinweis zeigt, bestätige ihn. Halte dann zwei Finger auf die beiden Punkte.</string>
+    <string name="setup_gesture_second">Sehr gut. Jetzt die beiden anderen Ecken halten.</string>
+    <string name="setup_gesture_ok">Geschafft! Genau so beendest du die Kinderansicht.</string>
+
+    <!-- Freiwillige Unterstützung -->
+    <string name="support_title">Romevi unterstützen</string>
+    <string name="support_text">Romevi ist kostenlos und werbefrei. Wenn du magst, kannst du die Entwicklung freiwillig mit einem Betrag deiner Wahl unterstützen. An der App ändert sich dadurch nichts. Es ist keine steuerlich absetzbare Spende.</string>
+    <string name="support_button">Unterstützungsseite öffnen</string>
+</resources>

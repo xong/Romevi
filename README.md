@@ -4,14 +4,20 @@ Android-App, mit der kleine Kinder Fotos und Videos auf dem Handy ansehen könne
 
 ## Was die App macht
 
-- **Wischen und tippen:** Vor- und zurückwischen durch Fotos und Videos. Ein Tipp startet oder pausiert ein Video. Mehr Bedienelemente gibt es nicht.
+- **Wischen und tippen:** Vor- und zurückwischen durch Fotos und Videos. Ein Tipp startet oder pausiert ein Video. Zwei Finger vergrößern ein Foto, beim Loslassen springt es zurück. Mehr Bedienelemente gibt es nicht.
 - **Nur ausgewählte Alben:** Eltern legen fest, welche Alben zu sehen sind. Neue Alben erscheinen nicht von selbst.
 - **Nur lesen:** Die App hat weder Schreibrechte noch Internetzugang. Sie kann fremde Medien technisch nicht löschen, ändern oder verschicken.
 - **Kindersperre:** Die App wird über Androids App-Anpinnen gesperrt. Home, App-Wechsel, Zurück und Benachrichtigungsleiste sind blockiert, auf Wunsch auch die Lautstärketasten. Ohne aktive Sperre zeigt die Kinderansicht keine Bilder.
-
 - **Ruhe:** Auf Wunsch schaltet die App für die Dauer der Kinderansicht „Nicht stören“ ein und danach wieder aus. Nur der Wecker kommt durch. Dafür braucht sie einmalig Androids Erlaubnis.
 - **Lautstärke-Obergrenze:** Voreingestellt sind 60 %. Danach gilt wieder die vorherige Lautstärke.
 - **Zeitlimit:** Nach 10 bis 60 Minuten erscheint ein Schlussbild. Die App bleibt dabei gesperrt.
+
+- **Profile:** Jedes Kind hat eigene Alben und Einstellungen.
+- **Einzelne Bilder:** Eltern können Medien ausblenden oder nur Favoriten zeigen. Das gilt für alle Profile.
+- **Diashow:** Auf Wunsch blättert die App von selbst weiter.
+- **Ersteinrichtung:** Beim ersten Start übt man das Beenden und richtet die Schutzfunktionen ein.
+- **Sprachen:** Deutsch und Englisch.
+- **Kostenlos:** Alle Funktionen sind frei. Eine Seite für freiwillige Unterstützung lässt sich in `Support.kt` eintragen; ohne Adresse erscheint kein Hinweis.
 
 ## Kinderansicht beenden
 

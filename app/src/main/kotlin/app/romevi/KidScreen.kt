@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,13 +54,18 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.ContentFrame
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun KidScreen(
     items: List<MediaItem>?,
     locked: Boolean,
     timeOver: Boolean,
-    autoplay: Boolean,
+    settings: Settings,
     cornerHint: ExitGesture.Diagonal?,
     onLock: () -> Unit,
     onLeave: () -> Unit,
@@ -80,7 +86,7 @@ fun KidScreen(
                 color = Color.White,
                 textAlign = TextAlign.Center,
             )
-            else -> MediaPager(items, autoplay)
+            else -> MediaPager(items, settings)
         }
         if (locked && cornerHint != null) CornerDots(cornerHint)
     }
@@ -88,14 +94,25 @@ fun KidScreen(
 
 /** Zeigt nach dem ersten Schritt der Eltern-Geste, welche Ecken als Nächstes dran sind. */
 @Composable
-private fun CornerDots(done: ExitGesture.Diagonal) {
-    val corners = when (done) {
-        ExitGesture.Diagonal.FALLING -> listOf(Alignment.BottomStart, Alignment.TopEnd)
-        ExitGesture.Diagonal.RISING -> listOf(Alignment.TopStart, Alignment.BottomEnd)
+private fun CornerDots(done: ExitGesture.Diagonal) = CornerMarks(
+    diagonal = when (done) {
+        ExitGesture.Diagonal.FALLING -> ExitGesture.Diagonal.RISING
+        ExitGesture.Diagonal.RISING -> ExitGesture.Diagonal.FALLING
+    },
+    color = Color.White.copy(alpha = 0.7f),
+    modifier = Modifier.testTag("corner_hint"),
+)
+
+/** Punkte in den beiden Ecken einer Diagonale. */
+@Composable
+fun CornerMarks(diagonal: ExitGesture.Diagonal, color: Color, modifier: Modifier = Modifier) {
+    val corners = when (diagonal) {
+        ExitGesture.Diagonal.FALLING -> listOf(Alignment.TopStart, Alignment.BottomEnd)
+        ExitGesture.Diagonal.RISING -> listOf(Alignment.BottomStart, Alignment.TopEnd)
     }
-    Box(Modifier.fillMaxSize().testTag("corner_hint")) {
+    Box(modifier.fillMaxSize()) {
         corners.forEach {
-            Box(Modifier.align(it).padding(40.dp).size(24.dp).background(Color.White.copy(alpha = 0.7f), CircleShape))
+            Box(Modifier.align(it).padding(40.dp).size(24.dp).background(color, CircleShape))
         }
     }
 }
@@ -147,30 +164,59 @@ private fun TimeOverScreen() {
 }
 
 @Composable
-private fun MediaPager(items: List<MediaItem>, autoplay: Boolean) {
-    val pagerState = rememberPagerState { items.size }
+private fun MediaPager(items: List<MediaItem>, settings: Settings) {
+    val slideshow = settings.slideshowSeconds > 0
+    // Die Diashow beginnt nach dem letzten Bild von vorn.
+    val endless = slideshow && items.size > 1
+    val pagerState = rememberPagerState { if (endless) Int.MAX_VALUE else items.size }
     val video = rememberVideoState()
+    var zooming by remember { mutableStateOf(false) }
 
     // Ein einziger Player für alle Seiten: Es kann nie mehr als ein Video laufen.
     LaunchedEffect(pagerState.settledPage) {
-        val item = items[pagerState.settledPage]
-        if (item.isVideo) video.open(item, autoplay) else video.close()
+        val page = pagerState.settledPage
+        val item = items[page % items.size]
+        if (item.isVideo) video.open(item, settings.autoplay) else video.close()
+        if (!endless) return@LaunchedEffect
+        while (true) {
+            if (item.isVideo) snapshotFlow { video.ended || video.failed }.first { it }
+            delay(if (item.isVideo) VIDEO_PAUSE_MS else settings.slideshowSeconds * 1_000L)
+            // Nicht weiterblättern, während ein Finger das Bild bewegt.
+            snapshotFlow { zooming || pagerState.isScrollInProgress }.first { !it }
+            try {
+                pagerState.animateScrollToPage(page + 1)
+            } catch (_: CancellationException) {
+                // Entweder ist die Seite gewechselt, oder das Kind hat dazwischengegriffen: neu warten.
+                currentCoroutineContext().ensureActive()
+            }
+        }
+    }
+
+    val view = LocalView.current
+    // Bildschirm nur während eines Videos oder einer Diashow wach halten.
+    val awake = video.playing || slideshow
+    DisposableEffect(awake) {
+        view.keepScreenOn = awake
+        onDispose { view.keepScreenOn = false }
     }
 
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize().testTag("pager"),
         beyondViewportPageCount = 1,
-        key = { items[it].uri.toString() },
+        key = if (endless) null else { page -> items[page].uri.toString() },
+        userScrollEnabled = !zooming,
     ) { page ->
-        val item = items[page]
+        val item = items[page % items.size]
         val isCurrent = page == pagerState.settledPage
         Box(Modifier.fillMaxSize().testTag(if (isCurrent) "page_$page" else "")) {
             // Bei Videos ist das ein Standbild, bis der Player das erste Bild liefert.
             AsyncImage(
                 model = item.uri,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (settings.zoom && !item.isVideo) Modifier.pinchZoom { zooming = it } else Modifier),
                 error = painterResource(R.drawable.ic_broken),
                 contentScale = ContentScale.Fit,
             )
@@ -178,6 +224,9 @@ private fun MediaPager(items: List<MediaItem>, autoplay: Boolean) {
         }
     }
 }
+
+/** Kurze Ruhe nach einem Video, bevor die Diashow weiterblättert. */
+private const val VIDEO_PAUSE_MS = 1_000L
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -224,6 +273,8 @@ private class VideoState(val player: ExoPlayer) : Player.Listener {
         private set
     var failed by mutableStateOf(false)
         private set
+    var ended by mutableStateOf(false)
+        private set
 
     fun open(item: MediaItem, autoplay: Boolean) {
         failed = false
@@ -259,6 +310,7 @@ private class VideoState(val player: ExoPlayer) : Player.Listener {
     }
 
     private fun update() {
+        ended = player.playbackState == Player.STATE_ENDED
         playing = player.playWhenReady &&
             (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
     }
@@ -267,7 +319,6 @@ private class VideoState(val player: ExoPlayer) : Player.Listener {
 @Composable
 private fun rememberVideoState(): VideoState {
     val context = LocalContext.current
-    val view = LocalView.current
     val state = remember {
         val audio = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
@@ -281,10 +332,5 @@ private fun rememberVideoState(): VideoState {
     }
     DisposableEffect(state) { onDispose { state.player.release() } }
     LifecycleStartEffect(state) { onStopOrDispose { state.player.pause() } }
-    // Bildschirm nur während eines laufenden Videos wach halten.
-    DisposableEffect(state.playing) {
-        view.keepScreenOn = state.playing
-        onDispose { view.keepScreenOn = false }
-    }
     return state
 }

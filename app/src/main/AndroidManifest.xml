@@ -31,6 +31,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".SelectionActivity"
+            android:exported="false" />
+
         <!-- configChanges: Drehen soll ein laufendes Video nicht neu starten. -->
         <activity
             android:name=".KidActivity"
