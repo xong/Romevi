@@ -15,7 +15,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -154,7 +153,6 @@ class MainActivity : ComponentActivity() {
                         open(Intent(SystemSettings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                     },
                     profiles = viewModel.profileActions,
-                    onSupport = { open(Intent(Intent.ACTION_VIEW, SUPPORT_URL.toUri())) },
                     onGestureExplained = viewModel::onGestureExplained,
                     onSetupDone = viewModel::setSetupDone,
                     onChooseItems = {

@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Zugang zum geheimen Upload-Schlüssel, z. B. aus ~/.gradle/gradle.properties. Er gehört nie ins Repository.
+val uploadKeystore = providers.gradleProperty("romevi.keystore").orNull
+val uploadPassword = providers.gradleProperty("romevi.password").orNull
+
 android {
     namespace = "app.romevi"
     compileSdk {
@@ -13,25 +17,33 @@ android {
         applicationId = "app.romevi"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
         // Fester Debug-Schlüssel im Repository, damit sich neue Builds als Update installieren lassen.
-        // Für eine Veröffentlichung (z. B. Play Store) muss ein eigener, geheimer Schlüssel her.
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = uploadPassword
+                keyAlias = "upload"
+                keyPassword = uploadPassword
+            }
+        }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            // Ohne eigenen Schlüssel entsteht eine Version zum privaten Installieren, die Google Play ablehnt.
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 

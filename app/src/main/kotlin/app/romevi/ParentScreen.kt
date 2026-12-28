@@ -70,7 +70,6 @@ fun ParentScreen(
     onOpenSecurity: () -> Unit,
     onAllowDoNotDisturb: () -> Unit,
     profiles: ProfileActions,
-    onSupport: () -> Unit,
     onGestureExplained: () -> Unit,
     onSetupDone: (Boolean) -> Unit,
     onChooseItems: () -> Unit,
@@ -104,7 +103,7 @@ fun ParentScreen(
         } else {
             ParentContent(
                 state, padding, onRequestAccess, onChange, onOpenSecurity, onAllowDoNotDisturb,
-                profiles, onSupport, onRepeatSetup = { onSetupDone(false) }, onChooseItems = onChooseItems,
+                profiles, onRepeatSetup = { onSetupDone(false) }, onChooseItems = onChooseItems,
             )
         }
     }
@@ -178,7 +177,6 @@ private fun ParentContent(
     onOpenSecurity: () -> Unit,
     onAllowDoNotDisturb: () -> Unit,
     profiles: ProfileActions,
-    onSupport: () -> Unit,
     onRepeatSetup: () -> Unit,
     onChooseItems: () -> Unit,
 ) {
@@ -275,14 +273,9 @@ private fun ParentContent(
         fullWidth("setup") {
             TextButton(onRepeatSetup) { Text(stringResource(R.string.setup_again)) }
         }
-        if (SUPPORT_URL.isNotEmpty()) {
-            fullWidth("support") {
-                InfoCard(R.string.support_title) {
-                    Text(stringResource(R.string.support_text))
-                    OutlinedButton(onSupport, Modifier.testTag("support")) {
-                        Text(stringResource(R.string.support_button))
-                    }
-                }
+        fullWidth("privacy") {
+            InfoCard(R.string.privacy_title) {
+                Text(stringResource(R.string.privacy_text), Modifier.testTag("privacy"))
             }
         }
     }

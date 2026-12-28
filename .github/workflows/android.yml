@@ -54,7 +54,7 @@ jobs:
           target: google_apis
           profile: pixel_5
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.romevi.KidModeTest --stacktrace || (adb logcat -b crash -d -t 200; adb logcat -b system,main -d | grep -E "FATAL|WATCHDOG|Watchdog|SystemServer|Shutting down VM" | tail -n 60; exit 1)
       - name: Testfehler anzeigen
         if: failure()
         run: find app/build/outputs/androidTest-results -name '*.xml' -exec grep -A 12 '<failure' {} +

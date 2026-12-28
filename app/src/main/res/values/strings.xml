@@ -85,8 +85,7 @@
     <string name="setup_gesture_second">Very good. Now hold the other two corners.</string>
     <string name="setup_gesture_ok">Done! That is exactly how you leave kid mode.</string>
 
-    <!-- Freiwillige Unterstützung -->
-    <string name="support_title">Support Romevi</string>
-    <string name="support_text">Romevi is free and has no ads. If you like, you can voluntarily support its development with any amount. Nothing in the app changes. This is not a tax-deductible donation.</string>
-    <string name="support_button">Open support page</string>
+    <!-- Datenschutz. Muss zu docs/privacy.md passen. -->
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_text">Romevi does not collect or send any data about you or your child. The app has no internet access, no ads and no analytics.\n\nRomevi reads photos and videos only to display them on this device. Selected albums, hidden items, favorites, profile names and settings stay on the device. You delete them by uninstalling the app. Your photos and videos are kept.\n\nThe full privacy policy with contact details is linked on Romevi\'s Google Play page.</string>
 </resources>

@@ -305,6 +305,7 @@ class KidModeTest {
         assertFalse(requested.toString(), Manifest.permission.WRITE_EXTERNAL_STORAGE in requested)
         assertFalse(requested.toString(), Manifest.permission.MANAGE_EXTERNAL_STORAGE in requested)
         assertFalse(requested.toString(), Manifest.permission.INTERNET in requested)
+        assertFalse(requested.toString(), Manifest.permission.ACCESS_NETWORK_STATE in requested)
     }
 
     private fun openSelection() {
