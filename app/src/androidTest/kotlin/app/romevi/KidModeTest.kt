@@ -31,6 +31,7 @@ import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -92,7 +93,7 @@ class KidModeTest {
         val notifications = context.getSystemService(NotificationManager::class.java)
         waitUntil("Zugriff auf Nicht stören fehlt") { notifications.isNotificationPolicyAccessGranted }
         val filterBefore = notifications.currentInterruptionFilter
-        val policyBefore = notifications.notificationPolicy
+        val policyBefore = systemPolicy()
         val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val loud = maxVolume - 1
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, loud, 0)
@@ -113,6 +114,7 @@ class KidModeTest {
         SystemClock.sleep(3_000)
         screenshot("4-foto")
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, notifications.currentInterruptionFilter)
+        assertNotEquals(policyBefore, systemPolicy())
         val limit = DeviceGuard.volumeLimit(maxVolume, Settings().maxVolumePercent)
         assertEquals(limit, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, maxVolume, 0) // wie über Kopfhörertasten
@@ -163,7 +165,7 @@ class KidModeTest {
         waitFor("start")
         assertFalse(isPinned())
         waitUntil("Nicht stören bleibt an") { notifications.currentInterruptionFilter == filterBefore }
-        assertEquals(policyBefore, notifications.notificationPolicy)
+        assertEquals(policyBefore, systemPolicy())
         assertEquals(loud, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
     }
 
@@ -338,6 +340,12 @@ class KidModeTest {
         }
         if (found == null) screenshot("fehler-$tag")
         return checkNotNull(found) { "Nicht gefunden: $tag" }
+    }
+
+    /** Die geräteweit gültige Regel. Ab Android 15 liefert die API einer App nur noch deren eigene. */
+    private fun systemPolicy(): String {
+        val line = device.executeShellCommand("dumpsys notification").lines().find { "mConsolidatedPolicy=" in it }
+        return checkNotNull(line) { "Regel für „Nicht stören“ nicht gefunden" }.trim()
     }
 
     private fun assertVolumeLocked() {
